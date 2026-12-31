@@ -10,6 +10,10 @@ SCRIPTS := scripts
 # there instead of being rewritten.
 CARGO_FLAGS ?=
 
+# The tests run for every crate, or for the one named: `make test-fast CRATE=proj`.
+CRATE ?=
+TEST_SCOPE := $(if $(CRATE),--package $(CRATE),--workspace)
+
 # Tools from crates.io are installed at these versions into a cargo home in this
 # checkout, so they do not touch the developer's. Builds use the usual cargo
 # home, which keeps the crates they download shared between checkouts.
@@ -39,7 +43,7 @@ TYPOS_STAMP := $(TOOL_STAMPS)/typos-cli@$(TYPOS_VERSION)
 
 .PHONY: help \
         build build-release \
-        test \
+        test test-fast test-slow \
         check check-ast-grep check-clippy check-deny check-deslag check-doc check-fmt \
         check-machete check-msrv check-publish check-toml check-typos \
         clean clean-build clean-tools \
@@ -51,7 +55,9 @@ TYPOS_STAMP := $(TOOL_STAMPS)/typos-cli@$(TYPOS_VERSION)
 help:
 	@echo "build          build the library and binary with the debug profile"
 	@echo "build-release  build with the release profile"
-	@echo "test           run every test, doctests included"
+	@echo "test           run every test: fast, then slow. CRATE=<name> runs one crate's"
+	@echo "test-fast      run the tests to use after every edit, doctests included"
+	@echo "test-slow      run the tests marked #[ignore], which are the slow ones"
 	@echo "check          run every check that gates CI: fmt, toml, clippy, ast-grep, deny,"
 	@echo "               machete, doc, typos, deslag"
 	@echo "check-ast-grep run the custom lints in lints/, and their test cases"
@@ -69,7 +75,7 @@ help:
 	@echo "clean          remove everything make created"
 	@echo "clean-build    remove what cargo built"
 	@echo "clean-tools    remove the tools fetch-tools installed"
-	@echo "ci             what CI runs: preflight, check, build, test, with --locked"
+	@echo "ci             what CI runs first: preflight, check, build, test-fast, with --locked"
 	@echo "fetch-tools    install the tools the checks use; each check installs what it needs"
 	@echo "fix            apply every automatic fix: fmt, toml, clippy, deslag"
 	@echo "fix-clippy     apply clippy's suggested fixes"
@@ -90,8 +96,17 @@ build-release: preflight
 # ---------------------------------------------------------------------------
 # test
 
-test: preflight
-	cargo test $(CARGO_FLAGS) --all-features
+test: test-fast test-slow
+
+# What to run after every edit. cargo skips a test marked `#[ignore]`, which is
+# how a slow test is marked; the /proj-test-doctrine skill says when to mark one.
+test-fast: preflight
+	cargo test $(CARGO_FLAGS) --all-features $(TEST_SCOPE)
+
+# Only the tests marked `#[ignore]`. Doctests are left out, since an ignored
+# doctest is one that is not meant to run.
+test-slow: preflight
+	cargo test $(CARGO_FLAGS) --all-features $(TEST_SCOPE) --lib --bins --tests -- --ignored
 
 # ---------------------------------------------------------------------------
 # check
@@ -158,7 +173,7 @@ clean-tools:
 # A target-specific variable reaches the prerequisites, so every cargo call
 # under ci is --locked.
 ci: CARGO_FLAGS += --locked
-ci: preflight check build test
+ci: preflight check build test-fast
 
 fetch-tools: $(AST_GREP_STAMP) $(CARGO_DENY_STAMP) $(CARGO_MACHETE_STAMP) $(CARGO_SORT_STAMP) \
              $(DESLAG_STAMP) $(TYPOS_STAMP)

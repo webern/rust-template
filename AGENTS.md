@@ -28,7 +28,7 @@ proj/
 
 ## Build
 
-`make help` lists the targets. `make ci` is the gate CI runs: preflight, check, build, test.
+`make help` lists the targets. `make ci` is the gate CI runs: preflight, check, build, test-fast.
 `make preflight` reports what must be installed by hand. `make fix` applies the automatic fixes. The
 `/proj-build-doctrine` skill governs the Makefile, `scripts/`, CI and dependencies; read it before
 changing any of them.
@@ -37,6 +37,7 @@ changing any of them.
 
 - `/proj-build-doctrine`: the build system, Makefile, scripts, CI, dependencies.
 - `/proj-rust-doctrine`: the Rust coding philosophy.
+- `/proj-test-doctrine`: which tests to write, keep and run.
 - `/proj-release`: releasing a version.
 - `/proj-comments`: code comments and doc comments.
 - `/proj-gh-pr`, `/proj-gh-pr-comment`, `/proj-gh-pr-review`, `/proj-gh-issue`: writing on GitHub.

@@ -66,7 +66,7 @@ Target names start with a verb. The vocabulary:
 - test: runs tests
 - clean: deletes build, test and other artifacts; everything the Makefile creates is cleanable
 
-`ci` is the one non-verb target. It runs what CI runs: preflight, then check, build and test, with
+`ci` is the one non-verb target. It runs what CI runs: preflight, then check, build and the fast tests, with
 `--locked`. Every workflow calls it so they cannot drift.
 
 The scope follows the verb: `check-clippy` runs clippy, `fix-fmt` runs rustfmt. The bare verb is the

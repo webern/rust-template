@@ -62,3 +62,17 @@ jobs:
 
       - name: Check the oldest supported Rust
         run: make check-msrv
+
+  # The tests too slow for `make ci`. A job of its own, so they do not hold up the rest.
+  test-slow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-20
+
+      - name: Install Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1, 2026-11-02
+
+      - name: Run the slow tests
+        run: make test-slow CARGO_FLAGS=--locked
