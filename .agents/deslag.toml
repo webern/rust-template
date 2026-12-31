@@ -5,8 +5,8 @@ deslag_version = "0.0.9"
 
 [md]
 globs = ["/AGENTS.md", "/README.md", "/.agents/skills/**/*.md", "/docs/**/*.md"]
-# Human-authored: the desired designs, and each skill whose frontmatter says `llm-edit: false`.
-exclude = ["*.desired.md", "/.agents/skills/proj-rust-doctrine/SKILL.md"]
+# Human-authored: each skill whose frontmatter says `llm-edit: false`.
+exclude = ["/.agents/skills/proj-rust-doctrine/SKILL.md"]
 
 [md.lints.max_size_bytes]
 value = 32000
