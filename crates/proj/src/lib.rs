@@ -1,16 +1,15 @@
-//! proj: TODO one sentence on what this library does.
+//! proj: TODO describe what this library does.
 
 #![cfg_attr(test, expect(clippy::disallowed_macros, reason = "tests assert"))]
 
 mod cli;
 mod error;
-mod traced;
 
 use anyhow::Context;
 
 pub use cli::{Args, LogLevel};
 pub use error::{Error, ErrorKind, Location, Result};
-use traced::{Traced, error};
+use error::{Traced, error};
 
 /// Adds up the whole numbers in `text`, which are separated by whitespace.
 ///

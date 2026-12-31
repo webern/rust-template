@@ -1,6 +1,6 @@
 # proj
 
-TODO: what this is, in a paragraph.
+TODO: describe what this is.
 
 ## Install
 

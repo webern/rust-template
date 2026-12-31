@@ -1,6 +1,6 @@
 # proj
 
-TODO: one paragraph on what this project is and who it is for.
+TODO: describe what this project is and who it is for.
 
 ## Repository layout
 
@@ -11,13 +11,13 @@ proj/
   AGENTS.md            <- you are here
   Makefile             <- every build, test and check; `make help` lists the targets
   Cargo.toml           <- the workspace: shared dependency versions and lints
-  crates/              <- the crates; a library with the logic and a thin main.rs over it
+  crates/              <- the crates of the workspace
   clippy.toml          <- settings for the lints Cargo.toml turns on
   rustfmt.toml         <- how rustfmt formats the Rust
   sgconfig.yml         <- where ast-grep finds the custom lints
   lints/               <- those lints, one rule a file, and the test cases of each
   deny.toml            <- what cargo-deny allows of the dependencies
-  _typos.toml          <- what the spell check leaves alone
+  .typos.toml          <- what the spell check leaves alone
   .agents/deslag.toml  <- which prose deslag lints, and its limits
   tomlfmt.toml         <- how cargo-sort formats every Cargo.toml
   scripts/             <- build, lint and utility scripts
@@ -76,8 +76,8 @@ following in order and ask the user about anything you cannot decide.
    placeholder everywhere, renames the skill directories and the crate directory, and stamps the
    license year.
 2. If there is no `.git` directory, `git init -b main` now.
-3. Fill in `description` in the crate's `Cargo.toml` and the first paragraph of `README.md` and of
-   this file. Ask if you do not know what the project is for.
+3. Fill in `description` in the crate's `Cargo.toml` and the description at the top of `README.md`
+   and of this file. Ask if you do not know what the project is for.
 4. Settle the crate shape with the user. The template ships a library plus a binary, and a release
    that publishes to crates.io and attaches per-target binaries. Remove what does not apply:
    - No binary: delete `src/main.rs`, `src/cli/` and the `cli` lines of `src/lib.rs` in the crate,

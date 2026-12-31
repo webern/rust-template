@@ -71,7 +71,7 @@ mod test {
         }
         let location = outer().err().map(|e| e.location);
         assert_eq!(location.map(|l| l.line), Some(parse_line()));
-        assert!(location.is_some_and(|l| l.file.ends_with("src/traced.rs")));
+        assert!(location.is_some_and(|l| l.file.ends_with("src/error/traced.rs")));
     }
 
     #[test]

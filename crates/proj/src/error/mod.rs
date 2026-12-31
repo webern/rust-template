@@ -1,9 +1,11 @@
-//! The public error type.
+//! The public error type, and in [`traced`] the error type for private functions.
+
+mod traced;
 
 use std::error::Error as StdError;
 use std::fmt;
 
-use crate::traced::Traced;
+pub(crate) use traced::{Traced, error};
 
 /// The result returned by public functions in this crate.
 pub type Result<T, E = Error> = std::result::Result<T, E>;

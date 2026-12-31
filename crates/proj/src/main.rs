@@ -1,4 +1,4 @@
-//! The command-line entry point. The logic lives in the library.
+//! The `proj` command: TODO describe what the program does.
 
 use std::error::Error;
 use std::io::{self, IsTerminal};
@@ -15,7 +15,7 @@ async fn main() -> ExitCode {
     match run(&args).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            print_error(&error);
+            print_error(&error, args.log_level);
             ExitCode::FAILURE
         }
     }
@@ -37,7 +37,8 @@ async fn run(args: &Args) -> proj::Result<()> {
     Ok(())
 }
 
-fn print_error(error: &proj::Error) {
+// At the debug and trace levels the error is printed a second time, with every field.
+fn print_error(error: &proj::Error, level: LogLevel) {
     eprintln!("error: {error}");
     let mut source = error.source();
     while let Some(cause) = source {
@@ -45,4 +46,7 @@ fn print_error(error: &proj::Error) {
         source = cause.source();
     }
     eprintln!("  at {}", error.location());
+    if matches!(level, LogLevel::Debug | LogLevel::Trace) {
+        eprintln!("{error:#?}");
+    }
 }

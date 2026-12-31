@@ -1,13 +1,5 @@
 # What `make check-deny` holds the dependencies to.
 
-# The targets the release workflow builds. A crate that only another target needs is not checked.
-[graph]
-targets = [
-    "aarch64-apple-darwin",
-    "x86_64-pc-windows-msvc",
-    "x86_64-unknown-linux-gnu",
-]
-
 # A crate with a security advisory, or one that is unmaintained or yanked, fails the check.
 [advisories]
 unmaintained = "all"
