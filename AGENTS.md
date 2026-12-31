@@ -12,7 +12,7 @@ proj/
   Makefile             <- every build, test and check; `make help` lists the targets
   Cargo.toml           <- the workspace: shared dependency versions and lints
   crates/              <- the crates; a library with the logic and a thin main.rs over it
-  deslag.toml          <- which prose deslag lints, and its limits
+  .agents/deslag.toml  <- which prose deslag lints, and its limits
   tomlfmt.toml         <- how cargo-sort formats every Cargo.toml
   scripts/             <- build, lint and utility scripts
   docs/design/         <- design docs; the /proj-design-docs skill says who owns which

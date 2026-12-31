@@ -73,7 +73,7 @@ jobs:
             .cargo-home/.crates2.json
             .cargo-home/.stamps
             .cargo-home/bin
-          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Makefile', 'deslag.toml') }}
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Makefile', '.agents/deslag.toml') }}
           restore-keys: tools-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Validate version matches Cargo.toml

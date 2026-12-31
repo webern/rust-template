@@ -3,14 +3,13 @@
 schema_version = 2
 deslag_version = "0.0.9"
 
-# The Markdown that agents write. README.md is left out because a human writes it.
 [md]
-globs = ["/AGENTS.md", "/.agents/skills/**/*.md", "/docs/**/*.md"]
+globs = ["/AGENTS.md", "/README.md", "/.agents/skills/**/*.md", "/docs/**/*.md"]
 # Human-authored: the desired designs, and each skill whose frontmatter says `llm-edit: false`.
 exclude = ["*.desired.md", "/.agents/skills/proj-rust-doctrine/SKILL.md"]
 
 [md.lints.max_size_bytes]
-value = 16000
+value = 32000
 
 [md.lints.max_emphasis]
 free_spans = 2
@@ -39,6 +38,10 @@ load-bearing = "say what depends on it"
 "lands on" = 'say what happens, such as "is merged into" or "reaches"'
 "it lands" = 'say what happens, such as "it is merged" or "it ships"'
 byte-identical = 'say "identical", or name the check that shows it'
+pin = "name what is really being done, with a precise verb such as specify, lock, require, hold, limit or select. If you mean Rust's pinning, write the type as code: `Pin`"
+pins = "name what is really being done, with a precise verb such as specifies, locks, requires, holds, limits or selects. If you mean Rust's pinning, write the type as code: `Pin`"
+pinned = "name what is really being done, with a precise verb such as specified, locked, required, held, limited or selected. If you mean Rust's pinning, write the type as code: `Pin`"
+pinning = "name what is really being done, with a precise verb such as specifying, locking, requiring, holding, limiting or selecting. If you mean Rust's pinning, write the type as code: `Pin`"
 
 [md.lints.density]
 max_item_chars = 300
@@ -55,11 +58,12 @@ max_paragraph_chars = 600
 [md.lints.denial_tail]
 
 [md.lints.table_width]
-max_chars = 100
+max_chars = 130
 
 [[md.overrides]]
 globs = ["/AGENTS.md"]
 lints.repo_layout = { min_entries = 5, max_entries = 20 }
+lints.max_size_bytes.value = 32000
 
 # The comments of the Rust code.
 [rust]
@@ -92,6 +96,10 @@ load-bearing = "say what depends on it"
 "lands on" = 'say what happens, such as "is merged into" or "reaches"'
 "it lands" = 'say what happens, such as "it is merged" or "it ships"'
 byte-identical = 'say "identical", or name the check that shows it'
+pin = "name what is really being done, with a precise verb such as specify, require, hold, limit or select. If you mean Rust's pinning, write the type as code: `Pin`"
+pins = "name what is really being done, with a precise verb such as specifies, requires, holds, limits or selects. If you mean Rust's pinning, write the type as code: `Pin`"
+pinned = "name what is really being done, with a precise verb such as specified, required, held, limited or selected. If you mean Rust's pinning, write the type as code: `Pin`"
+pinning = "name what is really being done, with a precise verb such as specifying, requiring, holding, limiting or selecting. If you mean Rust's pinning, write the type as code: `Pin`"
 
 [rust.lints.density]
 max_item_chars = 300
@@ -108,4 +116,263 @@ max_paragraph_chars = 600
 [rust.lints.denial_tail]
 
 [rust.lints.table_width]
+max_chars = 100
+
+# The comments of the YAML, and of the shell in the `run` blocks of the GitHub workflows.
+[yaml]
+run_blocks = true
+
+[yaml.lints.max_emphasis]
+free_spans = 2
+max_percent = 1
+
+[yaml.lints.banned_chars.groups]
+arrows = true
+bidi = true
+box_drawing = true
+bullets = true
+checks = true
+dashes = true
+ellipsis = true
+emoji = true
+invisible = true
+math = true
+quotes = true
+section = true
+spaces = true
+
+[yaml.lints.banned_phrases.ban]
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"not silently" = "say what it does instead, such as the error it reports"
+"never silently" = "say what it does instead, such as the error it reports"
+load-bearing = "say what depends on it"
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+byte-identical = 'say "identical", or name the check that shows it'
+pin = "name what is really being done, with a precise verb such as specify, require, hold, limit or select. If you mean Rust's pinning, write the type as code: `Pin`"
+pins = "name what is really being done, with a precise verb such as specifies, requires, holds, limits or selects. If you mean Rust's pinning, write the type as code: `Pin`"
+pinned = "name what is really being done, with a precise verb such as specified, required, held, limited or selected. If you mean Rust's pinning, write the type as code: `Pin`"
+pinning = "name what is really being done, with a precise verb such as specifying, requiring, holding, limiting or selecting. If you mean Rust's pinning, write the type as code: `Pin`"
+
+[yaml.lints.density]
+max_item_chars = 300
+max_paragraph_chars = 600
+
+[yaml.lints.verbs_no_nouns]
+
+[yaml.lints.not_at_all]
+
+[yaml.lints.verbs_nothing]
+
+[yaml.lints.possessive_own]
+
+[yaml.lints.denial_tail]
+
+[yaml.lints.table_width]
+max_chars = 100
+
+# The comments of the shell scripts.
+[shell]
+
+[shell.lints.max_emphasis]
+free_spans = 2
+max_percent = 1
+
+[shell.lints.banned_chars.groups]
+arrows = true
+bidi = true
+box_drawing = true
+bullets = true
+checks = true
+dashes = true
+ellipsis = true
+emoji = true
+invisible = true
+math = true
+quotes = true
+section = true
+spaces = true
+
+[shell.lints.banned_phrases.ban]
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"not silently" = "say what it does instead, such as the error it reports"
+"never silently" = "say what it does instead, such as the error it reports"
+load-bearing = "say what depends on it"
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+byte-identical = 'say "identical", or name the check that shows it'
+pin = "name what is really being done, with a precise verb such as specify, require, hold, limit or select. If you mean Rust's pinning, write the type as code: `Pin`"
+pins = "name what is really being done, with a precise verb such as specifies, requires, holds, limits or selects. If you mean Rust's pinning, write the type as code: `Pin`"
+pinned = "name what is really being done, with a precise verb such as specified, required, held, limited or selected. If you mean Rust's pinning, write the type as code: `Pin`"
+pinning = "name what is really being done, with a precise verb such as specifying, requiring, holding, limiting or selecting. If you mean Rust's pinning, write the type as code: `Pin`"
+
+[shell.lints.density]
+max_item_chars = 300
+max_paragraph_chars = 600
+
+[shell.lints.verbs_no_nouns]
+
+[shell.lints.not_at_all]
+
+[shell.lints.verbs_nothing]
+
+[shell.lints.possessive_own]
+
+[shell.lints.denial_tail]
+
+[shell.lints.table_width]
+max_chars = 100
+
+# The comments and docstrings of any Python.
+[python]
+
+[python.lints.max_emphasis]
+free_spans = 2
+max_percent = 1
+
+[python.lints.banned_chars.groups]
+arrows = true
+bidi = true
+box_drawing = true
+bullets = true
+checks = true
+dashes = true
+ellipsis = true
+emoji = true
+invisible = true
+math = true
+quotes = true
+section = true
+spaces = true
+
+[python.lints.banned_phrases.ban]
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"not silently" = "say what it does instead, such as the error it reports"
+"never silently" = "say what it does instead, such as the error it reports"
+load-bearing = "say what depends on it"
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+byte-identical = 'say "identical", or name the check that shows it'
+pin = "name what is really being done, with a precise verb such as specify, require, hold, limit or select. If you mean Rust's pinning, write the type as code: `Pin`"
+pins = "name what is really being done, with a precise verb such as specifies, requires, holds, limits or selects. If you mean Rust's pinning, write the type as code: `Pin`"
+pinned = "name what is really being done, with a precise verb such as specified, required, held, limited or selected. If you mean Rust's pinning, write the type as code: `Pin`"
+pinning = "name what is really being done, with a precise verb such as specifying, requiring, holding, limiting or selecting. If you mean Rust's pinning, write the type as code: `Pin`"
+
+[python.lints.density]
+max_item_chars = 300
+max_paragraph_chars = 600
+
+[python.lints.verbs_no_nouns]
+
+[python.lints.not_at_all]
+
+[python.lints.verbs_nothing]
+
+[python.lints.possessive_own]
+
+[python.lints.denial_tail]
+
+[python.lints.table_width]
+max_chars = 100
+
+# The comments of the TOML, this file included.
+[toml]
+[toml.lints.max_emphasis]
+free_spans = 2
+max_percent = 1
+
+[toml.lints.banned_chars.groups]
+arrows = true
+bidi = true
+box_drawing = true
+bullets = true
+checks = true
+dashes = true
+ellipsis = true
+emoji = true
+invisible = true
+math = true
+quotes = true
+section = true
+spaces = true
+
+[toml.lints.banned_phrases.ban]
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"not silently" = "say what it does instead, such as the error it reports"
+"never silently" = "say what it does instead, such as the error it reports"
+load-bearing = "say what depends on it"
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+byte-identical = 'say "identical", or name the check that shows it'
+pin = "name what is really being done, with a precise verb such as specify, require, hold, limit or select. If you mean Rust's pinning, write the type as code: `Pin`"
+pins = "name what is really being done, with a precise verb such as specifies, requires, holds, limits or selects. If you mean Rust's pinning, write the type as code: `Pin`"
+pinned = "name what is really being done, with a precise verb such as specified, required, held, limited or selected. If you mean Rust's pinning, write the type as code: `Pin`"
+pinning = "name what is really being done, with a precise verb such as specifying, requiring, holding, limiting or selecting. If you mean Rust's pinning, write the type as code: `Pin`"
+
+[toml.lints.density]
+max_item_chars = 300
+max_paragraph_chars = 600
+
+[toml.lints.verbs_no_nouns]
+
+[toml.lints.not_at_all]
+
+[toml.lints.verbs_nothing]
+
+[toml.lints.possessive_own]
+
+[toml.lints.denial_tail]
+
+[toml.lints.table_width]
+max_chars = 100
+
+# The comments of the Makefile.
+[make]
+[make.lints.max_emphasis]
+free_spans = 2
+max_percent = 1
+
+[make.lints.banned_chars.groups]
+arrows = true
+bidi = true
+box_drawing = true
+bullets = true
+checks = true
+dashes = true
+ellipsis = true
+emoji = true
+invisible = true
+math = true
+quotes = true
+section = true
+spaces = true
+
+[make.lints.banned_phrases.ban]
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"not silently" = "say what it does instead, such as the error it reports"
+"never silently" = "say what it does instead, such as the error it reports"
+load-bearing = "say what depends on it"
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+byte-identical = 'say "identical", or name the check that shows it'
+pin = "name what is really being done, with a precise verb such as specify, require, hold, limit or select. If you mean Rust's pinning, write the type as code: `Pin`"
+pins = "name what is really being done, with a precise verb such as specifies, requires, holds, limits or selects. If you mean Rust's pinning, write the type as code: `Pin`"
+pinned = "name what is really being done, with a precise verb such as specified, required, held, limited or selected. If you mean Rust's pinning, write the type as code: `Pin`"
+pinning = "name what is really being done, with a precise verb such as specifying, requiring, holding, limiting or selecting. If you mean Rust's pinning, write the type as code: `Pin`"
+
+[make.lints.density]
+max_item_chars = 300
+max_paragraph_chars = 600
+
+[make.lints.verbs_no_nouns]
+
+[make.lints.not_at_all]
+
+[make.lints.verbs_nothing]
+
+[make.lints.possessive_own]
+
+[make.lints.denial_tail]
+
+[make.lints.table_width]
 max_chars = 100

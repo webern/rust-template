@@ -28,7 +28,7 @@ You should have already verified that the branch passes CI. If you haven't, run 
 
 The title is lowercase and starts with one keyword, e.g.
 
-- build: pin the typos action
+- build: update the typos version
 - chore: clean up stale code comments
 - docs: add a design doc for the parser
 - feat: read the header chunk

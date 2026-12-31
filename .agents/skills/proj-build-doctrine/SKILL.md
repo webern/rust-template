@@ -42,7 +42,7 @@ its own.
 External Assets are files unfit for the git tree because they would bloat it: binaries over 256KB,
 text data over 1MB, or large collections of non-first-party files. Rules of thumb, not law;
 first-party source is never an External Asset. If the project needs any, a `fetch` target pulls
-them, pinned to a known version under source control and checked with a cheap local-state test on
+them at a version recorded in source control and checks them with a cheap local-state test on
 every build.
 
 Scripts live in `scripts/`. A recipe longer than a few lines, or one that needs real error handling,
@@ -83,7 +83,7 @@ Target definitions in the file follow the order of help, with `set` targets firs
 
 ## CI Doctrine
 
-Actions are pinned by commit SHA with the version and date in a trailing comment; dependabot bumps
-them. Every job declares the least `permissions` it needs. A release is a read-only verify job, then
-a build job per target, then one privileged publish job that runs only after the others pass; the
-`/proj-release` skill has the details.
+Workflows name each action by commit SHA with the version and date in a trailing comment; dependabot
+bumps them. Every job declares the least `permissions` it needs. A release is a read-only verify job,
+then a build job per target, then one privileged publish job that runs only after the others pass;
+the `/proj-release` skill has the details.

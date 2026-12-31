@@ -15,7 +15,7 @@ CARGO_FLAGS ?=
 # home, which keeps the crates they download shared between checkouts.
 TOOLS_CARGO_HOME := $(CURDIR)/.cargo-home
 CARGO_SORT_VERSION := 2.1.5
-DESLAG_VERSION := $(shell sed -n 's/^deslag_version = "\(.*\)"$$/\1/p' deslag.toml)
+DESLAG_VERSION := $(shell sed -n 's/^deslag_version = "\(.*\)"$$/\1/p' .agents/deslag.toml)
 TYPOS_VERSION := 1.53.0
 
 CARGO_SORT := $(TOOLS_CARGO_HOME)/bin/cargo-sort
@@ -44,7 +44,7 @@ help:
 	@echo "test           run every test, doctests included"
 	@echo "check          run every check that gates CI: fmt, toml, clippy, doc, typos, deslag"
 	@echo "check-clippy   clippy with warnings denied, tests included"
-	@echo "check-deslag   lint the prose deslag.toml selects"
+	@echo "check-deslag   lint the prose .agents/deslag.toml selects"
 	@echo "check-doc      build the docs with warnings denied"
 	@echo "check-fmt      rustfmt in check mode"
 	@echo "check-publish  cargo publish --dry-run; slow, so not part of check"
