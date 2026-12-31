@@ -1,8 +1,9 @@
 name: release
 
-# Run by hand from main: name the commit and the version it carries. The version
-# must already be in Cargo.toml; bumping it is its own commit. Nothing
-# privileged runs until verify has passed.
+# Run by hand from main: name the commit and the version it carries. Every crate
+# of the workspace must already be at that version; the bump-version workflow
+# makes that commit. Nothing privileged runs until verify has passed. The
+# /proj-release skill is the whole procedure.
 
 on:
   workflow_dispatch:
@@ -13,6 +14,8 @@ on:
       sha:
         description: "Full commit SHA to release (must be on main)"
         required: true
+
+run-name: release ${{ inputs.version }}
 
 # One release at a time, and a running one finishes.
 concurrency:
@@ -33,7 +36,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           # Stable, or stable with a prerelease suffix.
-          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::version must be semver like 1.2.3 or 1.2.3-rc1 (no leading 'v')."
             exit 1
           fi
@@ -76,13 +79,15 @@ jobs:
           key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Makefile', '.agents/deslag.toml') }}
           restore-keys: tools-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Validate version matches Cargo.toml
+      # The crates of a workspace are released together, at one version.
+      - name: Validate version matches every crate
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          manifest_version=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[0].version')
-          if [ "$manifest_version" != "$VERSION" ]; then
-            echo "::error::Input version '$VERSION' does not match Cargo.toml version '$manifest_version'."
+          stale=$(cargo metadata --no-deps --format-version=1 --locked \
+            | jq -r --arg v "$VERSION" '.packages[] | select(.version != $v) | "\(.name) is at \(.version)"')
+          if [ -n "$stale" ]; then
+            echo "::error::Not every crate is at '$VERSION': $(echo "$stale" | paste -sd ',' -)"
             exit 1
           fi
 
@@ -90,7 +95,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          if git ls-remote --tags origin "refs/tags/v$VERSION" | grep -q .; then
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then
             echo "::error::Tag v$VERSION already exists."
             exit 1
           fi
@@ -99,18 +104,22 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          crate=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[0].name')
-          # crates.io answers 200 only for a version it has.
-          if curl -sf "https://crates.io/api/v1/crates/$crate/$VERSION" > /dev/null; then
-            echo "::error::$crate $VERSION is already published on crates.io."
-            exit 1
-          fi
+          # The crates that go to crates.io: `publish = false` shows here as an empty list.
+          crates=$(cargo metadata --no-deps --format-version=1 --locked \
+            | jq -r '.packages[] | select(.publish == null or (.publish | length) > 0) | .name')
+          for crate in $crates; do
+            # crates.io answers 200 only for a version it has, and wants a User-Agent.
+            if curl -sf -A "release-workflow" "https://crates.io/api/v1/crates/$crate/$VERSION" > /dev/null; then
+              echo "::error::$crate $VERSION is already published on crates.io."
+              exit 1
+            fi
+          done
 
       - name: Run CI checks
         run: make ci
 
-      - name: Check the crate packages
-        run: make check-publish
+      - name: Check the crates package
+        run: make check-publish CARGO_FLAGS=--locked
 
   # One archive per target, each built natively on its own runner.
   build:
@@ -151,27 +160,32 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: cargo build --release --locked --target "$TARGET"
 
-      # <crate>-v<version>-<target>.zip on Windows, .tar.gz elsewhere.
+      # <repository>-v<version>-<target>.zip on Windows, .tar.gz elsewhere, holding every binary
+      # of the workspace.
       - name: Package
         env:
           VERSION: ${{ inputs.version }}
           TARGET: ${{ matrix.target }}
         run: |
-          metadata=$(cargo metadata --no-deps --format-version=1)
-          crate=$(echo "$metadata" | jq -r '.packages[0].name')
-          bin=$(echo "$metadata" | jq -r '[.packages[0].targets[] | select(.kind[] == "bin") | .name][0]')
-          stem="$crate-v$VERSION-$TARGET"
+          bins=$(cargo metadata --no-deps --format-version=1 --locked \
+            | jq -r '.packages[].targets[] | select(.kind[] == "bin") | .name')
+          if [ -z "$bins" ]; then
+            echo "::error::The workspace has no binary to package."
+            exit 1
+          fi
+          stem="${GITHUB_REPOSITORY#*/}-v$VERSION-$TARGET"
           mkdir -p "dist/$stem"
           cp README.md LICENSE "dist/$stem/"
+          suffix=""
           case "$TARGET" in
-            *windows*)
-              cp "target/$TARGET/release/$bin.exe" "dist/$stem/"
-              (cd dist && 7z a -tzip "$stem.zip" "$stem" > /dev/null)
-              ;;
-            *)
-              cp "target/$TARGET/release/$bin" "dist/$stem/"
-              tar -C dist -czf "dist/$stem.tar.gz" "$stem"
-              ;;
+            *windows*) suffix=".exe" ;;
+          esac
+          for bin in $bins; do
+            cp "target/$TARGET/release/$bin$suffix" "dist/$stem/"
+          done
+          case "$TARGET" in
+            *windows*) (cd dist && 7z a -tzip "$stem.zip" "$stem" > /dev/null) ;;
+            *) tar -C dist -czf "dist/$stem.tar.gz" "$stem" ;;
           esac
           rm -r "dist/$stem"
 
@@ -212,8 +226,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          crate=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[0].name')
-          (cd dist && sha256sum -- * > "$crate-v$VERSION-SHA256SUMS.txt")
+          (cd dist && sha256sum -- * > "${GITHUB_REPOSITORY#*/}-v$VERSION-SHA256SUMS.txt")
 
       - name: Tag release
         env:
@@ -245,8 +258,9 @@ jobs:
         id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6, 2026-10-21
 
-      # Last, so a failure here leaves the tag and release in place to retry against.
+      # Last, so a failure here leaves the tag and release in place to retry against. Every crate
+      # of the workspace that may be published, in the order their dependencies need.
       - name: Publish to crates.io
-        run: cargo publish --locked
+        run: cargo publish --workspace --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

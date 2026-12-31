@@ -1,0 +1,8 @@
+# What `make check-typos` leaves alone. A file whose misspellings are its subject, such as a test
+# fixture, goes in `extend-exclude`. A word that typos takes for a mistake and is not one goes in
+# `extend-words`, with a comment saying what it is.
+
+[files]
+extend-exclude = []
+
+[default.extend-words]

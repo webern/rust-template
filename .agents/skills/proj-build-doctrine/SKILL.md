@@ -67,7 +67,7 @@ Target names start with a verb. The vocabulary:
 - clean: deletes build, test and other artifacts; everything the Makefile creates is cleanable
 
 `ci` is the one non-verb target. It runs what CI runs: preflight, then check, build and test, with
-`--locked`. Both workflows call it so they cannot drift.
+`--locked`. Every workflow calls it so they cannot drift.
 
 The scope follows the verb: `check-clippy` runs clippy, `fix-fmt` runs rustfmt. The bare verb is the
 "do everything" version: `make build` builds every target, `make test` runs every test, `make check`
@@ -85,4 +85,5 @@ Target definitions in the file follow the order of help, with `set` targets firs
 
 Workflows name each action by commit SHA with the version and date in a trailing comment; dependabot
 bumps them. Every job declares the least `permissions` it needs. A release is a read-only verify job,
-then a build job per target, then one privileged publish job that runs only after the others pass.
+then a build job per target, then one privileged publish job that runs only after the others pass;
+the `/proj-release` skill has the procedure.

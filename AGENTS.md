@@ -14,6 +14,7 @@ proj/
   crates/              <- the crates; a library with the logic and a thin main.rs over it
   clippy.toml          <- settings for the lints Cargo.toml turns on
   deny.toml            <- what cargo-deny allows of the dependencies
+  _typos.toml          <- what the spell check leaves alone
   .agents/deslag.toml  <- which prose deslag lints, and its limits
   tomlfmt.toml         <- how cargo-sort formats every Cargo.toml
   scripts/             <- build, lint and utility scripts
@@ -33,6 +34,7 @@ changing any of them.
 
 - `/proj-build-doctrine`: the build system, Makefile, scripts, CI, dependencies.
 - `/proj-rust-doctrine`: the Rust coding philosophy.
+- `/proj-release`: releasing a version.
 - `/proj-open-pr`: opening a pull request.
 
 ## Rules
@@ -77,14 +79,13 @@ following in order and ask the user about anything you cannot decide.
      and in `.github/workflows/release.yml` the `build` job and the archives `publish` downloads.
    - Not on crates.io: set `publish = false` in the crate's `Cargo.toml`, delete `check-publish`
      from the Makefile, and delete the crates.io steps of `release.yml`.
-   - No releases: delete `release.yml` and `check-publish`.
+   - No releases: delete `release.yml`, `bump-version.yml`, `scripts/bump-version.sh`,
+     `check-publish` and the `/proj-release` skill.
 5. Run `make fix`, since the new name can change how lines wrap, then `make ci`, and fix whatever
    fails. `make preflight` says what to install.
 6. Write the first real code in `crates/<name>/src/lib.rs` in place of the placeholder.
 7. Create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as
    the user prefers).
-8. If the project releases, ask the user to do the one-time release setup: a GitHub environment
-   named `release` with deployment branches limited to `main`, and on crates.io a trusted publisher
-   for the crate with owner `webern`, repository `<name>`, workflow `release.yml` and environment
-   `release`.
+8. If the project releases, ask the user to do the owner actions at the end of the
+   `/proj-release` skill.
 9. Delete `scripts/setup.sh`, delete this section, commit.

@@ -46,3 +46,19 @@ jobs:
 
       - name: CI
         run: make ci
+
+  # The crates say in rust-version which Rust is the oldest they build on, and cargo refuses to
+  # build them on anything older. This job builds on exactly that release, so the claim is checked.
+  # A second toolchain, which is why make ci leaves it out.
+  msrv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-20
+
+      - name: Install Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1, 2026-11-02
+
+      - name: Check the oldest supported Rust
+        run: make check-msrv

@@ -15,11 +15,13 @@ CARGO_FLAGS ?=
 # home, which keeps the crates they download shared between checkouts.
 TOOLS_CARGO_HOME := $(CURDIR)/.cargo-home
 CARGO_DENY_VERSION := 0.22.3
+CARGO_MACHETE_VERSION := 0.9.2
 CARGO_SORT_VERSION := 2.1.5
 DESLAG_VERSION := $(shell sed -n 's/^deslag_version = "\(.*\)"$$/\1/p' .agents/deslag.toml)
 TYPOS_VERSION := 1.53.0
 
 CARGO_DENY := $(TOOLS_CARGO_HOME)/bin/cargo-deny
+CARGO_MACHETE := $(TOOLS_CARGO_HOME)/bin/cargo-machete
 CARGO_SORT := $(TOOLS_CARGO_HOME)/bin/cargo-sort
 DESLAG := $(TOOLS_CARGO_HOME)/bin/deslag
 TYPOS := $(TOOLS_CARGO_HOME)/bin/typos
@@ -27,6 +29,7 @@ TYPOS := $(TOOLS_CARGO_HOME)/bin/typos
 # One stamp per installed tool, named <crate>@<version>.
 TOOL_STAMPS := $(TOOLS_CARGO_HOME)/.stamps
 CARGO_DENY_STAMP := $(TOOL_STAMPS)/cargo-deny@$(CARGO_DENY_VERSION)
+CARGO_MACHETE_STAMP := $(TOOL_STAMPS)/cargo-machete@$(CARGO_MACHETE_VERSION)
 CARGO_SORT_STAMP := $(TOOL_STAMPS)/cargo-sort@$(CARGO_SORT_VERSION)
 DESLAG_STAMP := $(TOOL_STAMPS)/deslag@$(DESLAG_VERSION)
 TYPOS_STAMP := $(TOOL_STAMPS)/typos-cli@$(TYPOS_VERSION)
@@ -34,8 +37,8 @@ TYPOS_STAMP := $(TOOL_STAMPS)/typos-cli@$(TYPOS_VERSION)
 .PHONY: help \
         build build-release \
         test \
-        check check-clippy check-deny check-deslag check-doc check-fmt check-publish check-toml \
-        check-typos \
+        check check-clippy check-deny check-deslag check-doc check-fmt check-machete check-msrv \
+        check-publish check-toml check-typos \
         clean clean-build clean-tools \
         ci \
         fetch-tools \
@@ -46,14 +49,17 @@ help:
 	@echo "build          build the library and binary with the debug profile"
 	@echo "build-release  build with the release profile"
 	@echo "test           run every test, doctests included"
-	@echo "check          run every check that gates CI: fmt, toml, clippy, deny, doc,"
-	@echo "               typos, deslag"
+	@echo "check          run every check that gates CI: fmt, toml, clippy, deny, machete,"
+	@echo "               doc, typos, deslag"
 	@echo "check-clippy   clippy with warnings denied, tests included"
 	@echo "check-deny     check dependencies for advisories, licenses and sources; needs the network"
 	@echo "check-deslag   lint the prose .agents/deslag.toml selects"
 	@echo "check-doc      build the docs with warnings denied"
 	@echo "check-fmt      rustfmt in check mode"
-	@echo "check-publish  cargo publish --dry-run; slow, so not part of check"
+	@echo "check-machete  check that every crate uses each dependency it names"
+	@echo "check-msrv     cargo check on the rust-version in Cargo.toml; installs that toolchain,"
+	@echo "               so not part of check"
+	@echo "check-publish  cargo publish --dry-run of every crate; slow, so not part of check"
 	@echo "check-toml     check that every Cargo.toml is sorted and formatted"
 	@echo "check-typos    spell check the tree"
 	@echo "clean          remove everything make created"
@@ -86,7 +92,7 @@ test: preflight
 # ---------------------------------------------------------------------------
 # check
 
-check: check-fmt check-toml check-clippy check-deny check-doc check-typos check-deslag
+check: check-fmt check-toml check-clippy check-deny check-machete check-doc check-typos check-deslag
 
 check-clippy: preflight
 	cargo clippy $(CARGO_FLAGS) --all-features --all-targets -- -D warnings
@@ -104,10 +110,18 @@ check-doc: preflight
 check-fmt: preflight
 	cargo fmt -- --check
 
-# Builds from the packaged crate, which catches a file that `exclude` dropped
+check-machete: $(CARGO_MACHETE_STAMP)
+	$(CARGO_MACHETE)
+
+# Shows that the workspace builds on the oldest Rust it says it supports. A
+# second toolchain, so out of `check` and `ci`; CI runs it as a job of its own.
+check-msrv: preflight
+	@$(SCRIPTS)/check-msrv.sh
+
+# Builds each crate from its package, which catches a file the package left out
 # but the build needs. Too slow for `check`; the release workflow runs it.
 check-publish: preflight
-	cargo publish $(CARGO_FLAGS) --dry-run --all-features
+	cargo publish $(CARGO_FLAGS) --workspace --dry-run --all-features
 
 # cargo-sort reads its settings from tomlfmt.toml.
 check-toml: $(CARGO_SORT_STAMP)
@@ -135,7 +149,8 @@ clean-tools:
 ci: CARGO_FLAGS += --locked
 ci: preflight check build test
 
-fetch-tools: $(CARGO_DENY_STAMP) $(CARGO_SORT_STAMP) $(DESLAG_STAMP) $(TYPOS_STAMP)
+fetch-tools: $(CARGO_DENY_STAMP) $(CARGO_MACHETE_STAMP) $(CARGO_SORT_STAMP) $(DESLAG_STAMP) \
+             $(TYPOS_STAMP)
 
 # The stamp of any other version goes first, so that going back to that version
 # installs it again.

@@ -1,0 +1,3 @@
+# Text files are checked out with LF line ends on every platform, Windows too, where the scripts
+# and the Makefile run under Git Bash and a CR at the end of a line breaks them.
+* text=auto eol=lf
