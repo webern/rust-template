@@ -47,8 +47,6 @@ this ends up with thousands of low-value tests. So before opening a PR, step bac
 test you added: does it show the product works, and is it worth the time it adds to every run?
 Delete the ones that only helped you get there.
 
-A test should fail when the change it checks is reverted. If it still passes, it is not checking the change.
-
 ## Not Brittle
 
 Tests check how the product behaves. They do not check the layout of the repo, the lockfile, the
