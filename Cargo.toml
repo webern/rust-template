@@ -6,7 +6,7 @@ resolver = "3"
 [workspace.package]
 # Every crate of the workspace carries this version and is released together.
 # scripts/bump-version.sh writes it.
-version = "0.1.0"
+version = "0.0.0"
 edition = "2024"
 # The minor version of the toolchain in rust-toolchain.toml.
 rust-version = "1.100"
