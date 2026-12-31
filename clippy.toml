@@ -26,3 +26,7 @@ too-many-lines-threshold = 80
 
 # More arguments than this go in a struct.
 too-many-arguments-threshold = 5
+
+# A score clippy gives a function for its branches, loops and early returns. One above this is
+# split up.
+cognitive-complexity-threshold = 30

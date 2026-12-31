@@ -76,6 +76,7 @@ allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
 
 # clippy.toml sets the limit.
+cognitive_complexity = "deny"
 fn_params_excessive_bools = "deny"
 struct_excessive_bools = "deny"
 too_many_arguments = "deny"

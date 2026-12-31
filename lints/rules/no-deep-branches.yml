@@ -1,0 +1,32 @@
+# An `if` or a `match` may hold another, but a third level is hard to follow, so the inner part
+# goes in a function of its own. `else if` is the same level as its `if`. Loops are not counted
+# here, and a closure or a nested function starts over.
+id: no-deep-branches
+language: Rust
+severity: error
+message: This branch is three levels deep.
+note: |
+  Move the inner branches to a function of its own, named for what it decides, or return early.
+  The /proj-rust-doctrine skill has the reasons.
+utils:
+  branch:
+    any:
+      - kind: if_expression
+      - kind: match_expression
+    not:
+      inside:
+        kind: else_clause
+  scope:
+    any:
+      - kind: function_item
+      - kind: closure_expression
+rule:
+  matches: branch
+  inside:
+    matches: branch
+    stopBy:
+      matches: scope
+    inside:
+      matches: branch
+      stopBy:
+        matches: scope
