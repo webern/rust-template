@@ -33,14 +33,29 @@ changing any of them.
 
 - `/proj-build-doctrine`: the build system, Makefile, scripts, CI, dependencies.
 - `/proj-rust-doctrine`: the Rust coding philosophy.
-- `/proj-design-docs`: the docs in `docs/design/` and who owns which.
 - `/proj-open-pr`: opening a pull request.
 
 ## Rules
 
 - Run git as `git -C <path>` and gh with `--repo webern/proj`.
-- Commits, PRs, issues and comments should not be tagged and attributed by the AI harness. Claude code is the worst about this. I do not want Co-Authored by Claude, or Claude Code harness links in my GitHub PRs.
-- `docs/design/*.desired.md` are human-authored. Do not rewrite them.
+- Commits, PRs, issues and comments should not be tagged and attributed by the AI harness. Claude
+  code is the worst about this. I do not want Co-Authored by Claude, or Claude Code harness links in
+  my GitHub PRs.
+
+Docs that have `llm-edit: false` in their frontmatter, are not to be edited without explicit user
+authorization. Inside the doc, sections may be marked like this to turn it on or off:
+
+```markdown
+It may be that llm-edit=false here
+
+<llm-edit value="true">
+
+LLMs should edit this part!
+
+</llm-edit>
+
+Now it's lm-edit=false again!
+```
 
 ## Initial setup
 
