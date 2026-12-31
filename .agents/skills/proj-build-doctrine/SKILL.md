@@ -85,5 +85,4 @@ Target definitions in the file follow the order of help, with `set` targets firs
 
 Workflows name each action by commit SHA with the version and date in a trailing comment; dependabot
 bumps them. Every job declares the least `permissions` it needs. A release is a read-only verify job,
-then a build job per target, then one privileged publish job that runs only after the others pass;
-the `/proj-release` skill has the details.
+then a build job per target, then one privileged publish job that runs only after the others pass.

@@ -17,7 +17,7 @@ proj/
   .agents/deslag.toml  <- which prose deslag lints, and its limits
   tomlfmt.toml         <- how cargo-sort formats every Cargo.toml
   scripts/             <- build, lint and utility scripts
-  docs/design/         <- design docs; the /proj-design-docs skill says who owns which
+  docs/design/         <- design docs
   .agents/skills/      <- agent skills, the source of truth; every name starts with proj-
   .claude/skills       <- symlink to .agents/skills
 ```
@@ -66,18 +66,25 @@ is the placeholder, and it appears in file contents and file names throughout th
 following in order and ask the user about anything you cannot decide.
 
 1. Ask for the crate name if it was not given, then run `scripts/setup.sh <name>`. It replaces the
-   placeholder everywhere, renames the skill directories and design docs, and stamps the license
-   year.
+   placeholder everywhere, renames the skill directories and the crate directory, and stamps the
+   license year.
 2. If there is no `.git` directory, `git init -b main` now.
-3. Fill in `description` in `Cargo.toml` and the first paragraph of `README.md` and of this file.
-   Ask if you do not know what the project is for.
+3. Fill in `description` in the crate's `Cargo.toml` and the first paragraph of `README.md` and of
+   this file. Ask if you do not know what the project is for.
 4. Settle the crate shape with the user. The template ships a library plus a binary, and a release
-   that publishes to crates.io and attaches per-target binaries. Remove what does not apply; the
-   `/proj-release` skill says what to delete for each simpler shape.
+   that publishes to crates.io and attaches per-target binaries. Remove what does not apply:
+   - No binary: delete `src/main.rs` and `src/cli/` in the crate, the dependencies only they use,
+     and in `.github/workflows/release.yml` the `build` job and the archives `publish` downloads.
+   - Not on crates.io: set `publish = false` in the crate's `Cargo.toml`, delete `check-publish`
+     from the Makefile, and delete the crates.io steps of `release.yml`.
+   - No releases: delete `release.yml` and `check-publish`.
 5. Run `make fix`, since the new name can change how lines wrap, then `make ci`, and fix whatever
    fails. `make preflight` says what to install.
-6. Write the first real code in `src/lib.rs` in place of the placeholder, then rewrite
-   `docs/design/<name>.asbuilt.md` to match. Leave `<name>.desired.md` to the user.
+6. Write the first real code in `crates/<name>/src/lib.rs` in place of the placeholder.
 7. Create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as
-   the user prefers) and do the one-time release setup in the `/proj-release` skill.
-8. Delete `scripts/setup.sh`, delete this section, commit.
+   the user prefers).
+8. If the project releases, ask the user to do the one-time release setup: a GitHub environment
+   named `release` with deployment branches limited to `main`, and on crates.io a trusted publisher
+   for the crate with owner `webern`, repository `<name>`, workflow `release.yml` and environment
+   `release`.
+9. Delete `scripts/setup.sh`, delete this section, commit.

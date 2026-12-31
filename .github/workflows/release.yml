@@ -1,8 +1,8 @@
 name: release
 
 # Run by hand from main: name the commit and the version it carries. The version
-# must already be in Cargo.toml; bumping it is its own commit, see the
-# proj-release skill. Nothing privileged runs until verify has passed.
+# must already be in Cargo.toml; bumping it is its own commit. Nothing
+# privileged runs until verify has passed.
 
 on:
   workflow_dispatch:
