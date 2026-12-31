@@ -10,6 +10,8 @@ targets = [
 
 # A crate with a security advisory, or one that is unmaintained or yanked, fails the check.
 [advisories]
+unmaintained = "all"
+unsound = "all"
 yanked = "deny"
 
 # The licenses a dependency may carry.
