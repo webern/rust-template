@@ -28,13 +28,13 @@ types it happens to hold. This is the flaw of Snafu. Each time you have a new er
 adding a new variant to the enum. That is wrong and it is not how public error types should work.
 
 Public errors should not be defined using an external library. They are simple to create and should
-written by hand. Helpers and macros are fine for ergonomics in the codebase, but they are not part
+be written by hand. Helpers and macros are fine for ergonomics in the codebase, but they are not part
 of the public interface. Users may need a way to construct a public error themselves when testing
 and mocking. Make that possible. Errors should return the internal, held error from `source()` when
 implementing `std::error::Error`
 
 For error types that are not part of the public interface, e.g. not `pub` or only used in a binary,
-it is fine to wrap them with a convenient error helper/wrapper like `anyhow` or `rootcause` is fine.
+it is fine to wrap them with a convenient error helper/wrapper like `anyhow` or `rootcause`.
 When the error leaves a `pub` function though, it needs to be part of the proper, well-considered,
 stable public error interface.
 
@@ -81,6 +81,6 @@ goes at the bottom in a `cfg(test)` named `mod test`. Test function names say wh
 without using the word test. For example `frobulate_succeeds_for_zero`.
 
 Functions should be no longer than 50 lines in most cases. They should not have nested loops or more
-than a single level of branch indentation. When they have these, factor out function in the style of
+than a single level of branch indentation. When they have these, factor out functions in the style of
 clean code to make it easier to read. The function should tell a story and call other functions if
 it is complicated. Arg structs are fine to create for these subroutines if there are too many args.
