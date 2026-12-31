@@ -110,7 +110,8 @@ understood without the session behind it, is a finding like any other unreadable
 
 ## Proportion
 
-Matt's comments are short, often one sentence: what's wrong and what to do about it. "Expand and
-reword. Awkward sentence." Write yours the same way and leave the rewriting to the author. A PR that
+Matt's comments are short, often one sentence: what's wrong and what to do about it. "I find this
+awkward because the subject changes halfway through, can it be reworded?" Write yours the same way
+and leave the rewriting to the author. A PR that
 reads well gets a short review. Put the writing findings first, because they are the ones he would
 otherwise have to make himself.
