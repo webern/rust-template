@@ -27,6 +27,7 @@ the Makefile, `scripts/`, CI and dependencies; read it before changing any of th
 ## Skills
 
 - `/proj-build-doctrine`: the build system, Makefile, scripts, CI, dependencies.
+- `/proj-rust-doctrine`: the Rust coding philosophy.
 - `/proj-design-docs`: the docs in `docs/design/` and who owns which.
 - `/proj-open-pr`: opening a pull request.
 
