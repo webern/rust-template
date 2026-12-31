@@ -22,4 +22,7 @@ max-fn-params-bools = 2
 max-struct-bools = 3
 
 # A longer function is split into functions that each say what they do.
-too-many-lines-threshold = 60
+too-many-lines-threshold = 80
+
+# More arguments than this go in a struct.
+too-many-arguments-threshold = 5

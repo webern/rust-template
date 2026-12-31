@@ -78,6 +78,7 @@ allow_attributes_without_reason = "deny"
 # clippy.toml sets the limit.
 fn_params_excessive_bools = "deny"
 struct_excessive_bools = "deny"
+too_many_arguments = "deny"
 too_many_lines = "deny"
 
 # A test's name says what it asserts, and `#[test]` already says it is a test.
