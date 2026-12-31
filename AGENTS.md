@@ -35,7 +35,8 @@ changing any of them.
 - `/proj-build-doctrine`: the build system, Makefile, scripts, CI, dependencies.
 - `/proj-rust-doctrine`: the Rust coding philosophy.
 - `/proj-release`: releasing a version.
-- `/proj-open-pr`: opening a pull request.
+- `/proj-comments`: code comments and doc comments.
+- `/proj-gh-pr`, `/proj-gh-pr-comment`, `/proj-gh-pr-review`, `/proj-gh-issue`: writing on GitHub.
 
 ## Rules
 
