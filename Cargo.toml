@@ -1,30 +1,45 @@
-[package]
-name = "proj"
-version = "0.1.0"
-edition = "2024"
-rust-version = "1.85"
-authors = ["Matthew James Briggs <matthew.james.briggs@gmail.com>"]
-description = "TODO: one sentence; crates.io shows it"
-repository = "https://github.com/webern/proj"
-license = "MIT"
-readme = "README.md"
-keywords = []
-categories = []
-# Keep the published crate to what a consumer of it needs.
-exclude = [
-    ".agents/",
-    ".claude/",
-    ".github/",
-    "docs/",
-    "scripts/",
-    "AGENTS.md",
-    "Makefile",
-    "rust-toolchain.toml",
+[workspace]
+exclude = []
+members = [
+    "crates/proj",
 ]
+resolver = "3"
 
-[dependencies]
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/webern/rust-template"
 
-[dev-dependencies]
+[workspace.dependencies]
+async-trait = { version = "0.1", default-features = false }
+clap = { version = "4", default-features = false, features = [] }
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+tokio = { version = "1.52.2", default-features = false, features = ["rt-multi-thread", "macros", "time"] }
+tokio-util = { version = "0.7.18", default-features = false }
+async-stream = { version = "0.3.6", default-features = false }
+futures = { version = "0.3.32", default-features = false }
+serde_json = { version = "1.0.149", default-features = false, features = [
+    "std",
+] }
+anyhow = { version = "1", default-features = false, features = ["std"] }
+tokio-test = { version = "0.4.5", default-features = false }
+jiff = { version = "1.0.1", default-features = false, features = [
+    "perf-inline",
+    "std",
+    "tz-fat",
+    "tz-system",
+    "tzdb-bundle-always",
+    "tzdb-zoneinfo",
+] }
+vergen-gix = { version = "10", default-features = false }
+tokio-stream = "0.1"
 
-[lints.rust]
-missing_docs = "warn"
+[workspace.lints.clippy]
+new_without_default = "allow"
+uninlined_format_args = "allow"
+map_entry = "allow"
+mutable_key_type = "allow"
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(system_allocator)'] }

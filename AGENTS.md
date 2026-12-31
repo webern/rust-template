@@ -34,8 +34,7 @@ the Makefile, `scripts/`, CI and dependencies; read it before changing any of th
 ## Rules
 
 - Run git as `git -C <path>` and gh with `--repo webern/proj`.
-- Commits, PRs, issues and comments carry no AI attribution. Human writing and AI writing must be
-  visually distinct from one another (see `/proj-open-pr` for an example).
+- Commits, PRs, issues and comments should not be tagged and attributed by the AI harness. Claude code is the worst about this. I do not want Co-Authored by Claude, or Claude Code harness links in my GitHub PRs.
 - `docs/design/*.desired.md` are human-authored. Do not rewrite them.
 
 ## Initial setup
