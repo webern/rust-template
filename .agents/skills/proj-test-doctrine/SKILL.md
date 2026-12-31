@@ -29,8 +29,8 @@ A test that cannot be fast is marked slow, and the mark says why:
 fn every_file_in_the_corpus_parses() {}
 ```
 
-Slow tests are for when the work is wrapping up, or for CI. Where a test lives does not make it
-fast or slow. The mark does.
+Slow tests are for when the work is wrapping up, or for CI. Where a test lives does not say
+whether it is fast or slow. The mark does.
 
 ## Related
 

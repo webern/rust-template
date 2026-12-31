@@ -6,6 +6,7 @@ description: >
 argument-hint: "<pr-number> [what to focus on]"
 disable-model-invocation: false
 user-invocable: true
+llm-edit: false
 ---
 # /proj-gh-pr-review
 

@@ -5,6 +5,7 @@ description: >
 argument-hint: "<prompt>"
 disable-model-invocation: false
 user-invocable: true
+llm-edit: false
 ---
 # /proj-gh-pr
 
@@ -14,14 +15,6 @@ Use `<prompt>` and your context to understand what the PR is about.
 
 Search the issues for ones that this PR would close or is related to. Make a list of issues it
 closes and related issues. It might also be related to other PRs.
-
-## Prerequisites
-
-The PR must pass `make ci`, with exit 0. If you have not run it on the branch as it stands, run it
-now.
-
-Have you followed the repo skills that apply to the change? If not, you may have changes to make
-before the PR is ready.
 
 ## {{what}} (Writing the PR description)
 
