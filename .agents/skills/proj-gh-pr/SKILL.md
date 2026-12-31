@@ -37,6 +37,8 @@ The title should be lowercase and start with one keyword, e.g.
 Dashes are the one special character a title may have. Approximately like this for the title:
 `^(?=.{1,71}$)[a-z]+:(?:[a-z0-9 -]*)$`
 
+A release PR takes its title and body from `/proj-release` instead.
+
 Look at the labels on GitHub, choose the ones that fit best and apply them to the PR. Leave
 `approved` and `do-not-merge` alone; those are added later, usually by a human.
 

@@ -2,7 +2,7 @@
 name: proj-release
 description: >
   Use this skill when the owner asks for a release of proj: the version change, its pull request,
-  the release workflow, and the check of the result. It needs nothing but gh.
+  the release workflow, and the check of the result. It needs nothing but gh and curl.
 argument-hint: "<version>"
 disable-model-invocation: false
 user-invocable: true
@@ -10,7 +10,8 @@ user-invocable: true
 # /proj-release
 
 Releases `<version>` (X.Y.Z) in the owner's name, using `gh`. Every `gh` command below needs
-`--repo webern/proj` (or `GH_REPO=webern/proj`), left out below. Tags carry a `v`, e.g. `v1.3.1`,
+`--repo webern/proj` (or `GH_REPO=webern/proj`), left out below, except `gh api`, whose path names
+the repository. Tags carry a `v`, e.g. `v1.3.1`,
 while arguments and variables do not: the same version in `Cargo.toml` is `1.3.1`.
 
 In this skill, `1.3.1` is an example of the current version and `1.4.0` is an example of the version

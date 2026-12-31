@@ -104,9 +104,9 @@ understand why something is the way it is, ask. Themes that come back:
   leave something behind that needs an issue, or files on someone's disk that nothing cleans up?
 - Where do new files go? Matt resists new things at the top level of the repo.
 
-The Rust is judged by the `/proj-rust-doctrine` skill, and the description by `/proj-gh-pr`. A
-description written as a message to Matt, or one that cannot be understood without the session
-behind it, is a finding like any other unreadable prose.
+The Rust is judged by the `/proj-rust-doctrine` skill, the tests by `/proj-test-doctrine`, and the
+description by `/proj-gh-pr`. A description written as a message to Matt, or one that cannot be
+understood without the session behind it, is a finding like any other unreadable prose.
 
 ## Proportion
 

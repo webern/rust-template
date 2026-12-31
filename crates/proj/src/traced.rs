@@ -7,8 +7,8 @@ use crate::error::Location;
 /// Any error, plus the place where `?` first turned it into a `Traced`.
 ///
 /// Private functions return `Result<T, Traced>` when their callers do not care what kind of failure
-/// it was. There is deliberately no conversion from this to [`Error`]: a public function has to pick
-/// an [`ErrorKind`](crate::ErrorKind), which it does with [`error!`].
+/// it was. There is deliberately no conversion from this to [`Error`]: a public function has to
+/// pick an [`ErrorKind`](crate::ErrorKind), which it does with [`error!`].
 #[derive(Debug)]
 pub(crate) struct Traced {
     pub(crate) error: anyhow::Error,
@@ -28,8 +28,8 @@ impl<E: Into<anyhow::Error>> From<E> for Traced {
 /// Creates a public [`Error`] from the name of an [`ErrorKind`](crate::ErrorKind) and a format
 /// string.
 ///
-/// With `source = error` the new error holds `error` as its source. If that is a [`Traced`], the new
-/// error also takes over its location, so that it says where the failure began.
+/// With `source = error` the new error holds `error` as its source. If that is a [`Traced`], the
+/// new error also takes over its location, so that it says where the failure began.
 ///
 /// ```ignore
 /// return Err(error!(NotFound, "no user named '{name}'"));

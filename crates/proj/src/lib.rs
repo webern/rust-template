@@ -16,8 +16,8 @@ use traced::{Traced, error};
 ///
 /// # Errors
 ///
-/// Fails with [`ErrorKind::InvalidInput`] if there are no numbers, if a word is not a whole number, or
-/// if the sum does not fit in an `i64`.
+/// Fails with [`ErrorKind::InvalidInput`] if there are no numbers, if a word is not a whole number,
+/// or if the sum does not fit in an `i64`.
 // TODO: placeholder that shows the error handling; replace with real code.
 pub fn sum(text: &str) -> Result<i64> {
     if text.trim().is_empty() {

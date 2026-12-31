@@ -1,6 +1,7 @@
 # Settings for the lints the workspace Cargo.toml turns on.
 
-# Tests may panic: a failed test is a panic.
+# Tests may panic: a failed test is a panic. `todo!`, `unimplemented!` and `unreachable!` stay
+# denied in tests.
 allow-expect-in-tests = true
 allow-indexing-slicing-in-tests = true
 allow-panic-in-tests = true
@@ -21,7 +22,8 @@ disallowed-macros = [
 max-fn-params-bools = 2
 max-struct-bools = 3
 
-# A longer function is split into functions that each say what they do.
+# A longer function is split into functions that each say what they do. The /proj-rust-doctrine
+# skill aims for 50 lines; this is the hard limit.
 too-many-lines-threshold = 80
 
 # More arguments than this go in a struct.

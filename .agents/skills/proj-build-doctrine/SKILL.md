@@ -20,7 +20,7 @@ Requirements that live outside the repo are "Build Prerequisites". They fall int
 Installed Software and External Assets.
 
 The top-level `Makefile` drives every build, check, test and environment check. When Installed
-Software is missing or the wrong version, `make preflight`, which every build runs first, says what
+Software is missing, `make preflight`, which every build runs first, says what
 is missing and how to install it, all of it in one pass rather than failing on the first.
 `rust-toolchain.toml` names the toolchain and components; rustup installs them on first use.
 
@@ -66,8 +66,9 @@ Target names start with a verb. The vocabulary:
 - test: runs tests
 - clean: deletes build, test and other artifacts; everything the Makefile creates is cleanable
 
-`ci` is the one non-verb target. It runs what CI runs: preflight, then check, build and the fast tests, with
-`--locked`. Every workflow calls it so they cannot drift.
+`ci` is the one non-verb target. It runs what CI runs first: preflight, then check, build and the
+fast tests, with `--locked`. Every workflow calls it so they cannot drift. CI also runs `check-msrv`
+and `test-slow`, as jobs of their own.
 
 The scope follows the verb: `check-clippy` runs clippy, `fix-fmt` runs rustfmt. The bare verb is the
 "do everything" version: `make build` builds every target, `make test` runs every test, `make check`
@@ -84,6 +85,6 @@ Target definitions in the file follow the order of help, with `set` targets firs
 ## CI Doctrine
 
 Workflows name each action by commit SHA with the version and date in a trailing comment; dependabot
-bumps them. Every job declares the least `permissions` it needs. A release is a read-only verify job,
-then a build job per target, then one privileged publish job that runs only after the others pass;
-the `/proj-release` skill has the procedure.
+bumps them. Every job has the least `permissions` it needs, declared on it or on the workflow. A
+release is a read-only verify job, then a build job per target, then one privileged publish job that
+runs only after the others pass; the `/proj-release` skill has the procedure.

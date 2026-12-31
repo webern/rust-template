@@ -61,7 +61,7 @@ LLMs should edit this part!
 
 </llm-edit>
 
-Now it's lm-edit=false again!
+Now it's llm-edit=false again!
 ```
 
 ## Initial setup
@@ -80,17 +80,22 @@ following in order and ask the user about anything you cannot decide.
    this file. Ask if you do not know what the project is for.
 4. Settle the crate shape with the user. The template ships a library plus a binary, and a release
    that publishes to crates.io and attaches per-target binaries. Remove what does not apply:
-   - No binary: delete `src/main.rs` and `src/cli/` in the crate, the dependencies only they use,
-     and in `.github/workflows/release.yml` the `build` job and the archives `publish` downloads.
+   - No binary: delete `src/main.rs`, `src/cli/` and the `cli` lines of `src/lib.rs` in the crate,
+     the dependencies only they use, and the install section of `README.md`. In
+     `.github/workflows/release.yml` delete the `build` job and what `publish` takes from it.
    - Not on crates.io: set `publish = false` in the crate's `Cargo.toml`, delete `check-publish`
-     from the Makefile, and delete the crates.io steps of `release.yml`.
+     from the Makefile, and delete from `release.yml` the crates.io steps and the step that runs
+     `check-publish`.
    - No releases: delete `release.yml`, `bump-version.yml`, `scripts/bump-version.sh`,
      `check-publish` and the `/proj-release` skill.
+
+   Then search for each thing you removed by name, and delete the references that are left.
 5. Run `make fix`, since the new name can change how lines wrap, then `make ci`, and fix whatever
    fails. `make preflight` says what to install.
-6. Write the first real code in `crates/<name>/src/lib.rs` in place of the placeholder.
-7. Create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as
+6. Write the first real code in `crates/<name>/src/` in place of the placeholder in `lib.rs`,
+   `main.rs` and `cli/mod.rs`.
+7. Commit, then create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as
    the user prefers).
 8. If the project releases, ask the user to do the owner actions at the end of the
    `/proj-release` skill.
-9. Delete `scripts/setup.sh`, delete this section, commit.
+9. Delete `scripts/setup.sh`, delete this section, commit and push.

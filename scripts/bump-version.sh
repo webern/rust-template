@@ -59,7 +59,7 @@ CURRENT=$current VERSION=$version perl -pi -e '
 ' Cargo.toml
 
 # Cargo.lock records the version of each crate of the workspace.
-cargo update --workspace --offline --quiet
+cargo update --workspace --quiet
 
 # Every crate must have moved. One that sets a version of its own did not.
 stale=$(cargo metadata --no-deps --format-version=1 --locked |

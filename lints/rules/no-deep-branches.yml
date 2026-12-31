@@ -1,6 +1,7 @@
 # An `if` or a `match` may hold another, but a third level is hard to follow, so the inner part
 # goes in a function of its own. `else if` is the same level as its `if`. Loops are not counted
-# here, and a closure or a nested function starts over.
+# here, and a closure or a nested function starts over. The /proj-rust-doctrine skill aims for one
+# level; this is the hard limit.
 id: no-deep-branches
 language: Rust
 severity: error
