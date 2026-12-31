@@ -1,0 +1,6 @@
+# The custom lints, which ast-grep runs. `make check-ast-grep` checks the Rust against the
+# rules and the rules against their test cases.
+ruleDirs:
+  - lints/rules
+testConfigs:
+  - testDir: lints/tests

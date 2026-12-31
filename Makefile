@@ -14,12 +14,14 @@ CARGO_FLAGS ?=
 # checkout, so they do not touch the developer's. Builds use the usual cargo
 # home, which keeps the crates they download shared between checkouts.
 TOOLS_CARGO_HOME := $(CURDIR)/.cargo-home
+AST_GREP_VERSION := 0.51.4
 CARGO_DENY_VERSION := 0.22.3
 CARGO_MACHETE_VERSION := 0.9.2
 CARGO_SORT_VERSION := 2.1.5
 DESLAG_VERSION := $(shell sed -n 's/^deslag_version = "\(.*\)"$$/\1/p' .agents/deslag.toml)
 TYPOS_VERSION := 1.53.0
 
+AST_GREP := $(TOOLS_CARGO_HOME)/bin/ast-grep
 CARGO_DENY := $(TOOLS_CARGO_HOME)/bin/cargo-deny
 CARGO_MACHETE := $(TOOLS_CARGO_HOME)/bin/cargo-machete
 CARGO_SORT := $(TOOLS_CARGO_HOME)/bin/cargo-sort
@@ -28,6 +30,7 @@ TYPOS := $(TOOLS_CARGO_HOME)/bin/typos
 
 # One stamp per installed tool, named <crate>@<version>.
 TOOL_STAMPS := $(TOOLS_CARGO_HOME)/.stamps
+AST_GREP_STAMP := $(TOOL_STAMPS)/ast-grep@$(AST_GREP_VERSION)
 CARGO_DENY_STAMP := $(TOOL_STAMPS)/cargo-deny@$(CARGO_DENY_VERSION)
 CARGO_MACHETE_STAMP := $(TOOL_STAMPS)/cargo-machete@$(CARGO_MACHETE_VERSION)
 CARGO_SORT_STAMP := $(TOOL_STAMPS)/cargo-sort@$(CARGO_SORT_VERSION)
@@ -37,8 +40,8 @@ TYPOS_STAMP := $(TOOL_STAMPS)/typos-cli@$(TYPOS_VERSION)
 .PHONY: help \
         build build-release \
         test \
-        check check-clippy check-deny check-deslag check-doc check-fmt check-machete check-msrv \
-        check-publish check-toml check-typos \
+        check check-ast-grep check-clippy check-deny check-deslag check-doc check-fmt \
+        check-machete check-msrv check-publish check-toml check-typos \
         clean clean-build clean-tools \
         ci \
         fetch-tools \
@@ -49,8 +52,9 @@ help:
 	@echo "build          build the library and binary with the debug profile"
 	@echo "build-release  build with the release profile"
 	@echo "test           run every test, doctests included"
-	@echo "check          run every check that gates CI: fmt, toml, clippy, deny, machete,"
-	@echo "               doc, typos, deslag"
+	@echo "check          run every check that gates CI: fmt, toml, clippy, ast-grep, deny,"
+	@echo "               machete, doc, typos, deslag"
+	@echo "check-ast-grep run the custom lints in lints/, and their test cases"
 	@echo "check-clippy   clippy with warnings denied, tests included"
 	@echo "check-deny     check dependencies for advisories, licenses and sources; needs the network"
 	@echo "check-deslag   lint the prose .agents/deslag.toml selects"
@@ -92,7 +96,14 @@ test: preflight
 # ---------------------------------------------------------------------------
 # check
 
-check: check-fmt check-toml check-clippy check-deny check-machete check-doc check-typos check-deslag
+check: check-fmt check-toml check-clippy check-ast-grep check-deny check-machete check-doc \
+       check-typos check-deslag
+
+# The custom lints: sgconfig.yml names the rules, and each rule has test
+# cases that show what it catches and what it lets through.
+check-ast-grep: $(AST_GREP_STAMP)
+	$(AST_GREP) test --skip-snapshot-tests
+	$(AST_GREP) scan
 
 check-clippy: preflight
 	cargo clippy $(CARGO_FLAGS) --all-features --all-targets -- -D warnings
@@ -149,8 +160,8 @@ clean-tools:
 ci: CARGO_FLAGS += --locked
 ci: preflight check build test
 
-fetch-tools: $(CARGO_DENY_STAMP) $(CARGO_MACHETE_STAMP) $(CARGO_SORT_STAMP) $(DESLAG_STAMP) \
-             $(TYPOS_STAMP)
+fetch-tools: $(AST_GREP_STAMP) $(CARGO_DENY_STAMP) $(CARGO_MACHETE_STAMP) $(CARGO_SORT_STAMP) \
+             $(DESLAG_STAMP) $(TYPOS_STAMP)
 
 # The stamp of any other version goes first, so that going back to that version
 # installs it again.

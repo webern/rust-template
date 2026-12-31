@@ -1,0 +1,72 @@
+id: no-nested-loops
+valid:
+  - |
+    fn sum(rows: &[Vec<u32>]) -> u32 {
+        let mut total = 0;
+        for row in rows {
+            total += sum_row(row);
+        }
+        total
+    }
+  # One loop after another is not nesting.
+  - |
+    fn twice(items: &[u32]) {
+        for item in items {
+            first(item);
+        }
+        while let Some(item) = next() {
+            second(item);
+        }
+    }
+  # A closure starts over, and so does a function inside the loop.
+  - |
+    fn each(rows: &[Vec<u32>]) {
+        for row in rows {
+            let total = || {
+                for cell in row {
+                    visit(cell);
+                }
+            };
+            total();
+        }
+    }
+  - |
+    fn outer(rows: &[Vec<u32>]) {
+        loop {
+            fn inner(row: &[u32]) {
+                for cell in row {
+                    visit(cell);
+                }
+            }
+        }
+    }
+invalid:
+  - |
+    fn sum(rows: &[Vec<u32>]) -> u32 {
+        let mut total = 0;
+        for row in rows {
+            for cell in row {
+                total += cell;
+            }
+        }
+        total
+    }
+  - |
+    fn drain(queue: &mut Queue) {
+        loop {
+            while let Some(item) = queue.pop() {
+                visit(item);
+            }
+        }
+    }
+  # A branch between the two loops does not hide the inner one.
+  - |
+    fn find(rows: &[Vec<u32>]) {
+        while more() {
+            if ready() {
+                for row in rows {
+                    visit(row);
+                }
+            }
+        }
+    }
