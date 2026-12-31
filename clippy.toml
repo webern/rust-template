@@ -1,0 +1,34 @@
+# Settings for the lints the workspace Cargo.toml turns on.
+
+# Tests may panic: a failed test is a panic. `todo!`, `unimplemented!` and `unreachable!` stay
+# denied in tests.
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true
+
+# Clippy cannot excuse tests from this one, so a crate whose tests assert says so at its root:
+#     #![cfg_attr(test, expect(clippy::disallowed_macros, reason = "tests assert"))]
+disallowed-macros = [
+    { path = "std::assert", reason = "return an error; only tests assert" },
+    { path = "std::assert_eq", reason = "return an error; only tests assert" },
+    { path = "std::assert_ne", reason = "return an error; only tests assert" },
+    { path = "std::debug_assert", reason = "return an error; only tests assert" },
+    { path = "std::debug_assert_eq", reason = "return an error; only tests assert" },
+    { path = "std::debug_assert_ne", reason = "return an error; only tests assert" },
+]
+
+# More bools than this can be confusing or lead to bad states
+max-fn-params-bools = 2
+max-struct-bools = 3
+
+# A longer function is split into functions that each say what they do. The /proj-rust-doctrine
+# skill aims for 50 lines; this is the hard limit.
+too-many-lines-threshold = 80
+
+# More arguments than this go in a struct.
+too-many-arguments-threshold = 5
+
+# A score clippy gives a function for its branches, loops and early returns. One above this is
+# split up.
+cognitive-complexity-threshold = 30

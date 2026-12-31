@@ -1,0 +1,23 @@
+# A loop inside a loop is hard to follow, so the inner loop goes in a function of its own, with a
+# name that says what it does. A closure or a nested function starts over: its loops are its own.
+id: no-nested-loops
+language: Rust
+severity: error
+message: This loop is inside another loop.
+note: |
+  Move the inner loop to a function of its own, named for what it does.
+  The /proj-rust-doctrine skill has the reasons.
+rule:
+  any:
+    - kind: for_expression
+    - kind: while_expression
+    - kind: loop_expression
+  inside:
+    any:
+      - kind: for_expression
+      - kind: while_expression
+      - kind: loop_expression
+    stopBy:
+      any:
+        - kind: function_item
+        - kind: closure_expression

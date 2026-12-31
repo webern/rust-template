@@ -1,0 +1,21 @@
+# What `make check-deny` holds the dependencies to.
+
+# A crate with a security advisory, or one that is unmaintained or yanked, fails the check.
+[advisories]
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+
+# The licenses a dependency may carry.
+[licenses]
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+
+# Two versions of one crate is worth knowing about and is not an error.
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+# Crates come from crates.io.
+[sources]
+unknown-git = "deny"
+unknown-registry = "deny"

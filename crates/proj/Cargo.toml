@@ -1,0 +1,24 @@
+[package]
+name = "proj"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors = ["Matthew James Briggs <matthew.james.briggs@gmail.com>"]
+description = "TODO: describe the crate; crates.io shows it"
+repository.workspace = true
+license.workspace = true
+readme = "../../README.md"
+keywords = []
+categories = []
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+
+[lints]
+workspace = true

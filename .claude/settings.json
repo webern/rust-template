@@ -14,5 +14,11 @@
                 ]
             }
         ]
+    },
+    "attribution":
+    {
+        "pr": "",
+        "commit": "",
+        "sessionUrl": false
     }
 }

@@ -20,9 +20,15 @@ Requirements that live outside the repo are "Build Prerequisites". They fall int
 Installed Software and External Assets.
 
 The top-level `Makefile` drives every build, check, test and environment check. When Installed
-Software is missing or the wrong version, `make preflight`, which every build runs first, says what
+Software is missing, `make preflight`, which every build runs first, says what
 is missing and how to install it, all of it in one pass rather than failing on the first.
 `rust-toolchain.toml` names the toolchain and components; rustup installs them on first use.
+
+Tools that come from crates.io, such as linters and formatters, are not Installed Software. The
+Makefile names their versions and installs them on first use into `.cargo-home/`, a cargo home local
+to the checkout and ignored by git, so they never touch the developer's. To add one, give it a
+version, a path and a stamp beside the others, add it to `fetch-tools`, and have the target that
+runs it depend on the stamp. Builds use the usual cargo home. CI caches the installed tools.
 
 "The Build System" is the sum of the Makefile, `scripts/`, Installed Software, External Assets,
 cargo and the dependency graph. "The CI System" is the Build System plus what the GitHub workflows
@@ -36,7 +42,7 @@ its own.
 External Assets are files unfit for the git tree because they would bloat it: binaries over 256KB,
 text data over 1MB, or large collections of non-first-party files. Rules of thumb, not law;
 first-party source is never an External Asset. If the project needs any, a `fetch` target pulls
-them, pinned to a known version under source control and checked with a cheap local-state test on
+them at a version recorded in source control and checks them with a cheap local-state test on
 every build.
 
 Scripts live in `scripts/`. A recipe longer than a few lines, or one that needs real error handling,
@@ -60,8 +66,9 @@ Target names start with a verb. The vocabulary:
 - test: runs tests
 - clean: deletes build, test and other artifacts; everything the Makefile creates is cleanable
 
-`ci` is the one non-verb target. It runs what CI runs: preflight, then check, build and test, with
-`--locked`. Both workflows call it so they cannot drift.
+`ci` is the one non-verb target. It runs what CI runs first: preflight, then check, build and the
+fast tests, with `--locked`. Every workflow calls it so they cannot drift. CI also runs `check-msrv`
+and `test-slow`, as jobs of their own.
 
 The scope follows the verb: `check-clippy` runs clippy, `fix-fmt` runs rustfmt. The bare verb is the
 "do everything" version: `make build` builds every target, `make test` runs every test, `make check`
@@ -77,7 +84,7 @@ Target definitions in the file follow the order of help, with `set` targets firs
 
 ## CI Doctrine
 
-Actions are pinned by commit SHA with the version and date in a trailing comment; dependabot bumps
-them. Every job declares the least `permissions` it needs. A release is a read-only verify job, then
-a build job per target, then one privileged publish job that runs only after the others pass; the
-`/proj-release` skill has the details.
+Workflows name each action by commit SHA with the version and date in a trailing comment; dependabot
+bumps them. Every job has the least `permissions` it needs, declared on it or on the workflow. A
+release is a read-only verify job, then a build job per target, then one privileged publish job that
+runs only after the others pass; the `/proj-release` skill has the procedure.

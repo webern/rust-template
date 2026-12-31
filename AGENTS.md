@@ -1,6 +1,6 @@
 # proj
 
-TODO: one paragraph on what this project is and who it is for.
+TODO: describe what this project is and who it is for.
 
 ## Repository layout
 
@@ -10,32 +10,59 @@ TODO: one paragraph on what this project is and who it is for.
 proj/
   AGENTS.md            <- you are here
   Makefile             <- every build, test and check; `make help` lists the targets
-  src/lib.rs           <- the library; all the logic
-  src/main.rs          <- the binary; a thin wrapper over the library
+  Cargo.toml           <- the workspace: shared dependency versions and lints
+  crates/              <- the crates of the workspace
+  clippy.toml          <- settings for the lints Cargo.toml turns on
+  rustfmt.toml         <- how rustfmt formats the Rust
+  sgconfig.yml         <- where ast-grep finds the custom lints
+  lints/               <- those lints, one rule a file, and the test cases of each
+  deny.toml            <- what cargo-deny allows of the dependencies
+  .typos.toml          <- what the spell check leaves alone
+  .agents/deslag.toml  <- which prose deslag lints, and its limits
+  tomlfmt.toml         <- how cargo-sort formats every Cargo.toml
   scripts/             <- build, lint and utility scripts
-  docs/design/         <- design docs; the /proj-design-docs skill says who owns which
+  docs/design/         <- design docs
   .agents/skills/      <- agent skills, the source of truth; every name starts with proj-
   .claude/skills       <- symlink to .agents/skills
 ```
 
 ## Build
 
-`make help` lists the targets. `make ci` is the gate CI runs: preflight, check, build, test.
-`make preflight` reports what must be installed by hand. The `/proj-build-doctrine` skill governs
-the Makefile, `scripts/`, CI and dependencies; read it before changing any of them.
+`make help` lists the targets. `make ci` is the gate CI runs: preflight, check, build, test-fast.
+`make preflight` reports what must be installed by hand. `make fix` applies the automatic fixes. The
+`/proj-build-doctrine` skill governs the Makefile, `scripts/`, CI and dependencies; read it before
+changing any of them.
 
 ## Skills
 
 - `/proj-build-doctrine`: the build system, Makefile, scripts, CI, dependencies.
-- `/proj-design-docs`: the docs in `docs/design/` and who owns which.
-- `/proj-open-pr`: opening a pull request.
+- `/proj-rust-doctrine`: the Rust coding philosophy.
+- `/proj-test-doctrine`: which tests to write, keep and run.
+- `/proj-release`: releasing a version.
+- `/proj-comments`: code comments and doc comments.
+- `/proj-gh-pr`, `/proj-gh-pr-comment`, `/proj-gh-pr-review`, `/proj-gh-issue`: writing on GitHub.
 
 ## Rules
 
 - Run git as `git -C <path>` and gh with `--repo webern/proj`.
-- Commits, PRs, issues and comments carry no AI attribution. Human writing and AI writing must be
-  visually distinct from one another (see `/proj-open-pr` for an example).
-- `docs/design/*.desired.md` are human-authored. Do not rewrite them.
+- Commits, PRs, issues and comments should not be tagged and attributed by the AI harness. Claude
+  code is the worst about this. I do not want Co-Authored by Claude, or Claude Code harness links in
+  my GitHub PRs.
+
+Docs that have `llm-edit: false` in their frontmatter, are not to be edited without explicit user
+authorization. Inside the doc, sections may be marked like this to turn it on or off:
+
+```markdown
+It may be that llm-edit=false here
+
+<llm-edit value="true">
+
+LLMs should edit this part!
+
+</llm-edit>
+
+Now it's llm-edit=false again!
+```
 
 ## Initial setup
 
@@ -46,17 +73,29 @@ is the placeholder, and it appears in file contents and file names throughout th
 following in order and ask the user about anything you cannot decide.
 
 1. Ask for the crate name if it was not given, then run `scripts/setup.sh <name>`. It replaces the
-   placeholder everywhere, renames the skill directories and design docs, and stamps the license
-   year.
+   placeholder everywhere, renames the skill directories and the crate directory, and stamps the
+   license year.
 2. If there is no `.git` directory, `git init -b main` now.
-3. Fill in `description` in `Cargo.toml` and the first paragraph of `README.md` and of this file.
-   Ask if you do not know what the project is for.
+3. Fill in `description` in the crate's `Cargo.toml` and the description at the top of `README.md`
+   and of this file. Ask if you do not know what the project is for.
 4. Settle the crate shape with the user. The template ships a library plus a binary, and a release
-   that publishes to crates.io and attaches per-target binaries. Remove what does not apply; the
-   `/proj-release` skill says what to delete for each simpler shape.
-5. Run `make ci` and fix whatever fails. `make preflight` says what to install.
-6. Write the first real code in `src/lib.rs` in place of the placeholder, then rewrite
-   `docs/design/<name>.asbuilt.md` to match. Leave `<name>.desired.md` to the user.
-7. Create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as
-   the user prefers) and do the one-time release setup in the `/proj-release` skill.
-8. Delete `scripts/setup.sh`, delete this section, commit.
+   that publishes to crates.io and attaches per-target binaries. Remove what does not apply:
+   - No binary: delete `src/main.rs`, `src/cli/` and the `cli` lines of `src/lib.rs` in the crate,
+     the dependencies only they use, and the install section of `README.md`. In
+     `.github/workflows/release.yml` delete the `build` job and what `publish` takes from it.
+   - Not on crates.io: set `publish = false` in the crate's `Cargo.toml`, delete `check-publish`
+     from the Makefile, and delete from `release.yml` the crates.io steps and the step that runs
+     `check-publish`.
+   - No releases: delete `release.yml`, `bump-version.yml`, `scripts/bump-version.sh`,
+     `check-publish` and the `/proj-release` skill.
+
+   Then search for each thing you removed by name, and delete the references that are left.
+5. Run `make fix`, since the new name can change how lines wrap, then `make ci`, and fix whatever
+   fails. `make preflight` says what to install.
+6. Write the first real code in `crates/<name>/src/` in place of the placeholder in `lib.rs`,
+   `main.rs` and `cli/mod.rs`.
+7. Commit, then create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as
+   the user prefers).
+8. If the project releases, ask the user to do the owner actions at the end of the
+   `/proj-release` skill.
+9. Delete `scripts/setup.sh`, delete this section, commit and push.

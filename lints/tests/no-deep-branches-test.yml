@@ -1,0 +1,98 @@
+id: no-deep-branches
+valid:
+  - |
+    fn two(a: bool, b: Option<u32>) -> u32 {
+        match b {
+            Some(x) => {
+                if a {
+                    x
+                } else {
+                    0
+                }
+            }
+            None => 0,
+        }
+    }
+  # `else if` is the level of its `if`, however long the chain.
+  - |
+    fn chain(a: u32, b: bool) -> u32 {
+        if b {
+            if a == 0 {
+                0
+            } else if a == 1 {
+                1
+            } else if a == 2 {
+                2
+            } else {
+                3
+            }
+        } else {
+            4
+        }
+    }
+  # A loop is not a branch.
+  - |
+    fn looped(rows: &[u32], a: bool) {
+        for row in rows {
+            if a {
+                if *row > 2 {
+                    visit(row);
+                }
+            }
+        }
+    }
+  # A closure starts over.
+  - |
+    fn closed(a: bool, b: bool, c: bool) {
+        if a {
+            if b {
+                let f = || {
+                    if c {
+                        visit();
+                    }
+                };
+                f();
+            }
+        }
+    }
+invalid:
+  - |
+    fn three(a: bool, b: bool, c: bool) -> u32 {
+        if a {
+            if b {
+                if c {
+                    return 1;
+                }
+            }
+        }
+        0
+    }
+  - |
+    fn mixed(a: Option<bool>, b: bool, c: Option<u32>) -> u32 {
+        match a {
+            Some(x) => {
+                if x && b {
+                    match c {
+                        Some(n) => n,
+                        None => 0,
+                    }
+                } else {
+                    1
+                }
+            }
+            None => 2,
+        }
+    }
+  # Under an `else if` is still under its `if`.
+  - |
+    fn under_else(a: bool, b: bool, c: bool, d: bool) {
+        if a {
+            if b {
+                first();
+            } else if c {
+                if d {
+                    second();
+                }
+            }
+        }
+    }

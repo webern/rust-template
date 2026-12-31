@@ -1,6 +1,6 @@
 # proj
 
-TODO: what this is, in a paragraph.
+TODO: describe what this is.
 
 ## Install
 
@@ -11,5 +11,4 @@ cargo install proj
 ## Build
 
 - `make help` lists the targets.
-- `make ci` runs what CI runs.
-- `make test` is the developer workflow.
+- `make test-fast` runs the tests to use after every edit; `make test` adds the slow ones.
