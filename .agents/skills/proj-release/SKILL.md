@@ -9,10 +9,10 @@ user-invocable: true
 ---
 # /proj-release
 
-Releases `<version>` (X.Y.Z) in the owner's name, using `gh`. Every `gh` command below needs
-`--repo webern/proj` (or `GH_REPO=webern/proj`), left out below, except `gh api`, whose path names
-the repository. Tags carry a `v`, e.g. `v1.3.1`,
-while arguments and variables do not: the same version in `Cargo.toml` is `1.3.1`.
+Releases `<version>` (X.Y.Z, or X.Y.Z-suffix) in the owner's name, using `gh`. Every `gh` command
+below needs `--repo webern/proj` (or `GH_REPO=webern/proj`), left out below, except `gh api`, whose
+path names the repository. Tags carry a `v`, e.g. `v1.3.1`, while arguments and variables do not:
+the same version in `Cargo.toml` is `1.3.1`.
 
 In this skill, `1.3.1` is an example of the current version and `1.4.0` is an example of the version
 being released. Actual versions come from the repo and the input.

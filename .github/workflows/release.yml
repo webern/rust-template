@@ -35,7 +35,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          # Stable, or stable with a prerelease suffix.
+          # X.Y.Z, or X.Y.Z with a suffix.
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::version must be semver like 1.2.3 or 1.2.3-rc1 (no leading 'v')."
             exit 1
@@ -243,7 +243,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           prerelease_flag=""
-          # Any suffix means prerelease.
+          # A version with a suffix is marked a prerelease on GitHub, whatever the suffix is for.
           case "$VERSION" in
             *-*) prerelease_flag="--prerelease" ;;
           esac

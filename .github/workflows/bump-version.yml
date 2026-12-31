@@ -1,16 +1,16 @@
 name: bump-version
 
-# Run by hand from main with the exact version to release. It sets the version of the workspace
-# with scripts/bump-version.sh, checks the result with make ci, and pushes it as the branch
-# release/vX.Y.Z. The person or agent running it then opens the pull request with `gh pr create`: a
-# pull request this workflow opened with the workflow token would not get a CI run. The
+# Run by hand from main with the exact version to release. It sets the version of the workspace with
+# scripts/bump-version.sh, checks the result with make ci, and pushes it as the branch
+# release/v<version>. The person or agent running it then opens the pull request with `gh pr
+# create`: a pull request this workflow opened with the workflow token would not get a CI run. The
 # /proj-release skill is the whole procedure.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Exact version WITHOUT a leading v, as X.Y.Z, e.g. 0.0.1"
+        description: "Exact version WITHOUT a leading v, e.g. 0.0.1 or 0.0.1-rc1"
         required: true
 
 run-name: bump-version ${{ inputs.version }}
@@ -33,11 +33,11 @@ jobs:
       VERSION: ${{ inputs.version }}
 
     steps:
-      # Before anything reads the repository: the version is X.Y.Z, and this is main.
+      # Before anything reads the repository: the version is well formed, and this is main.
       - name: Validate the inputs
         run: |
-          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}$ ]]; then
-            echo "::error::version must be X.Y.Z with no leading v, no leading zero and no pre-release part."
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}(-[0-9A-Za-z.-]{1,32})?$ ]]; then
+            echo "::error::version must be X.Y.Z or X.Y.Z-suffix, with no leading v and no leading zero."
             exit 1
           fi
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
@@ -119,8 +119,8 @@ jobs:
       # The version names a branch and a commit, so this job checks it for itself.
       - name: Validate the version
         run: |
-          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}$ ]]; then
-            echo "::error::version must be X.Y.Z."
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}(-[0-9A-Za-z.-]{1,32})?$ ]]; then
+            echo "::error::version must be X.Y.Z or X.Y.Z-suffix."
             exit 1
           fi
 

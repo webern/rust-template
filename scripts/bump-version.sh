@@ -5,18 +5,22 @@
 #
 # The version must be the next one. After v1.3.1 that is 1.3.2, 1.4.0 or 2.0.0;
 # anything else skips a release or goes backwards, and is refused. The last
-# release is the highest v tag, so the clone needs its tags. Before the first
-# tag any version is accepted.
+# release is the highest v tag without a suffix, so the clone needs its tags.
+# Before the first tag any version is accepted.
+#
+# A version may carry a suffix, 1.4.0-rc1 say, for a prerelease or any other
+# reason. Its X.Y.Z is held to the same rule, and the suffix is not compared
+# with anything, so 1.4.0-rc1, 1.4.0-rc2 and then 1.4.0 all follow v1.3.1.
 #
 # usage: scripts/bump-version.sh <version>
-#   version is X.Y.Z with no leading v
+#   version is X.Y.Z or X.Y.Z-suffix, with no leading v
 
 set -euo pipefail
 
 version=${1:?usage: scripts/bump-version.sh <version>}
 
-if ! [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-    echo "version must be X.Y.Z with no leading v and no pre-release part: $version" >&2
+if ! [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+    echo "version must be X.Y.Z or X.Y.Z-suffix, with no leading v: $version" >&2
     exit 1
 fi
 
@@ -27,11 +31,12 @@ cd "$(dirname "$0")/.."
 last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -Ev -- '-' | head -n 1 || true)
 if [ -n "$last" ]; then
     IFS=. read -r major minor patch <<<"${last#v}"
-    case "$version" in
+    case "${version%%-*}" in
         "$major.$minor.$((patch + 1))" | "$major.$((minor + 1)).0" | "$((major + 1)).0.0") ;;
         *)
             echo "$version does not follow $last: the next version is" \
-                "$major.$minor.$((patch + 1)), $major.$((minor + 1)).0 or $((major + 1)).0.0" >&2
+                "$major.$minor.$((patch + 1)), $major.$((minor + 1)).0 or $((major + 1)).0.0," \
+                "with or without a suffix" >&2
             exit 1
             ;;
     esac
