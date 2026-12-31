@@ -13,6 +13,7 @@ proj/
   Cargo.toml           <- the workspace: shared dependency versions and lints
   crates/              <- the crates; a library with the logic and a thin main.rs over it
   clippy.toml          <- settings for the lints Cargo.toml turns on
+  rustfmt.toml         <- how rustfmt formats the Rust
   deny.toml            <- what cargo-deny allows of the dependencies
   _typos.toml          <- what the spell check leaves alone
   .agents/deslag.toml  <- which prose deslag lints, and its limits
