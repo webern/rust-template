@@ -1,19 +1,22 @@
 //! proj: TODO one sentence on what this library does.
 
+mod cli;
 mod error;
 mod traced;
 
 use anyhow::Context;
 
-pub use error::{Error, ErrorKind, Location};
+pub use cli::{Args, LogLevel};
+pub use error::{Error, ErrorKind, Location, Result};
 use traced::{Traced, error};
 
 /// Adds up the whole numbers in `text`, which are separated by whitespace.
 // TODO: placeholder that shows the error handling; replace with real code.
-pub fn sum(text: &str) -> Result<i64, Error> {
+pub fn sum(text: &str) -> Result<i64> {
     if text.trim().is_empty() {
         return Err(error!(InvalidInput, "there are no numbers to add"));
     }
+    tracing::debug!(text, "adding up numbers");
     add_words(text).map_err(|e| error!(InvalidInput, source = e, "cannot add up '{text}'"))
 }
 

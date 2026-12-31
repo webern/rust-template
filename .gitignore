@@ -1,6 +1,9 @@
 # rust canonical
 target/
 
+# the cargo home the Makefile installs its tools into
+.cargo-home/
+
 # common places to put ignored artifacts
 build/
 .build/

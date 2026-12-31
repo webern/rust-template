@@ -1,8 +1,6 @@
 [workspace]
 exclude = []
-members = [
-    "crates/proj",
-]
+members = ["crates/proj"]
 resolver = "3"
 
 [workspace.package]
@@ -12,18 +10,19 @@ license = "MIT"
 repository = "https://github.com/webern/rust-template"
 
 [workspace.dependencies]
-async-trait = { version = "0.1", default-features = false }
-clap = { version = "4", default-features = false, features = [] }
-serde = { version = "1", default-features = false, features = ["derive", "std"] }
-tokio = { version = "1.52.2", default-features = false, features = ["rt-multi-thread", "macros", "time"] }
-tokio-util = { version = "0.7.18", default-features = false }
-async-stream = { version = "0.3.6", default-features = false }
-futures = { version = "0.3.32", default-features = false }
-serde_json = { version = "1.0.149", default-features = false, features = [
-    "std",
-] }
 anyhow = { version = "1", default-features = false, features = ["std"] }
-tokio-test = { version = "0.4.5", default-features = false }
+async-stream = { version = "0.3.6", default-features = false }
+async-trait = { version = "0.1", default-features = false }
+clap = { version = "4", default-features = false, features = [
+    "color",
+    "derive",
+    "error-context",
+    "help",
+    "std",
+    "suggestions",
+    "usage",
+] }
+futures = { version = "0.3.32", default-features = false }
 jiff = { version = "1.0.1", default-features = false, features = [
     "perf-inline",
     "std",
@@ -32,8 +31,17 @@ jiff = { version = "1.0.1", default-features = false, features = [
     "tzdb-bundle-always",
     "tzdb-zoneinfo",
 ] }
-vergen-gix = { version = "10", default-features = false }
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1.0.149", default-features = false, features = [
+    "std",
+] }
+tokio = { version = "1.52.2", default-features = false, features = ["rt-multi-thread", "macros", "time"] }
 tokio-stream = "0.1"
+tokio-test = { version = "0.4.5", default-features = false }
+tokio-util = { version = "0.7.18", default-features = false }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "fmt", "tracing-log"] }
+vergen-gix = { version = "10", default-features = false }
 
 [workspace.lints.clippy]
 new_without_default = "allow"

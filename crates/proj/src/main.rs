@@ -1,16 +1,19 @@
 //! The command-line entry point. The logic lives in the library.
 
 use std::error::Error;
+use std::io::{self, IsTerminal};
 use std::process::ExitCode;
 
+use clap::Parser;
+use proj::{Args, LogLevel};
+use tracing::level_filters::LevelFilter;
+
 #[tokio::main]
-fn main() -> ExitCode {
-    let words: Vec<String> = std::env::args().skip(1).collect();
-    match run(&words.join(" ")).await {
-        Ok() => {
-            println!("{total}");
-            ExitCode::SUCCESS
-        }
+async fn main() -> ExitCode {
+    let args = Args::parse();
+    init_logging(args.log_level);
+    match run(&args).await {
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             print_error(&error);
             ExitCode::FAILURE
@@ -18,8 +21,18 @@ fn main() -> ExitCode {
     }
 }
 
-async fn run(words: &str) -> proj::Result<()> {
-    proj::sum(&words)?;
+// Logs go to stderr so that stdout holds nothing but the program's output.
+fn init_logging(level: LogLevel) {
+    tracing_subscriber::fmt()
+        .with_max_level(LevelFilter::from(level))
+        .with_writer(io::stderr)
+        .with_ansi(io::stderr().is_terminal())
+        .init();
+}
+
+async fn run(args: &Args) -> proj::Result<()> {
+    let total = proj::sum(&args.numbers.join(" "))?;
+    println!("{total}");
     Ok(())
 }
 

@@ -1,0 +1,111 @@
+# Which prose deslag lints, and its limits. `make check-deslag` runs it, at the version named here.
+
+schema_version = 2
+deslag_version = "0.0.9"
+
+# The Markdown that agents write. README.md is left out because a human writes it.
+[md]
+globs = ["/AGENTS.md", "/.agents/skills/**/*.md", "/docs/**/*.md"]
+# Human-authored: the desired designs, and each skill whose frontmatter says `llm-edit: false`.
+exclude = ["*.desired.md", "/.agents/skills/proj-rust-doctrine/SKILL.md"]
+
+[md.lints.max_size_bytes]
+value = 16000
+
+[md.lints.max_emphasis]
+free_spans = 2
+max_percent = 1
+
+[md.lints.banned_chars.groups]
+arrows = true
+bidi = true
+box_drawing = true
+bullets = true
+checks = true
+dashes = true
+ellipsis = true
+emoji = true
+invisible = true
+math = true
+quotes = true
+section = true
+spaces = true
+
+[md.lints.banned_phrases.ban]
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"not silently" = "say what it does instead, such as the error it reports"
+"never silently" = "say what it does instead, such as the error it reports"
+load-bearing = "say what depends on it"
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+byte-identical = 'say "identical", or name the check that shows it'
+
+[md.lints.density]
+max_item_chars = 300
+max_paragraph_chars = 600
+
+[md.lints.verbs_no_nouns]
+
+[md.lints.not_at_all]
+
+[md.lints.verbs_nothing]
+
+[md.lints.possessive_own]
+
+[md.lints.denial_tail]
+
+[md.lints.table_width]
+max_chars = 100
+
+[[md.overrides]]
+globs = ["/AGENTS.md"]
+lints.repo_layout = { min_entries = 5, max_entries = 20 }
+
+# The comments of the Rust code.
+[rust]
+globs = ["/crates/**/*.rs"]
+
+[rust.lints.max_emphasis]
+free_spans = 2
+max_percent = 1
+
+[rust.lints.banned_chars.groups]
+arrows = true
+bidi = true
+box_drawing = true
+bullets = true
+checks = true
+dashes = true
+ellipsis = true
+emoji = true
+invisible = true
+math = true
+quotes = true
+section = true
+spaces = true
+
+[rust.lints.banned_phrases.ban]
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"not silently" = "say what it does instead, such as the error it reports"
+"never silently" = "say what it does instead, such as the error it reports"
+load-bearing = "say what depends on it"
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+byte-identical = 'say "identical", or name the check that shows it'
+
+[rust.lints.density]
+max_item_chars = 300
+max_paragraph_chars = 600
+
+[rust.lints.verbs_no_nouns]
+
+[rust.lints.not_at_all]
+
+[rust.lints.verbs_nothing]
+
+[rust.lints.possessive_own]
+
+[rust.lints.denial_tail]
+
+[rust.lints.table_width]
+max_chars = 100

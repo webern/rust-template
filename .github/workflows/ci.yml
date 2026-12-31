@@ -31,11 +31,18 @@ jobs:
       - name: Install Rust
         uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0, 2026-09-18
 
-      # A prebuilt binary; cargo install would take minutes.
-      - name: Install typos
-        uses: taiki-e/install-action@dfae9bf3d6f6c6f20ef4ebb3486c01a51341ff12 # v2.87.13, 2026-09-15
+      # The tools the Makefile installs from crates.io, which take minutes to compile. The
+      # Makefile reinstalls any whose version changed, so an older cache is a good start.
+      - name: Cache tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-26
         with:
-          tool: typos
+          path: |
+            .cargo-home/.crates.toml
+            .cargo-home/.crates2.json
+            .cargo-home/.stamps
+            .cargo-home/bin
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Makefile', 'deslag.toml') }}
+          restore-keys: tools-${{ runner.os }}-${{ runner.arch }}-
 
       - name: CI
         run: make ci

@@ -10,30 +10,56 @@ SCRIPTS := scripts
 # there instead of being rewritten.
 CARGO_FLAGS ?=
 
+# Tools from crates.io are installed at these versions into a cargo home in this
+# checkout, so they do not touch the developer's. Builds use the usual cargo
+# home, which keeps the crates they download shared between checkouts.
+TOOLS_CARGO_HOME := $(CURDIR)/.cargo-home
+CARGO_SORT_VERSION := 2.1.5
+DESLAG_VERSION := $(shell sed -n 's/^deslag_version = "\(.*\)"$$/\1/p' deslag.toml)
+TYPOS_VERSION := 1.53.0
+
+CARGO_SORT := $(TOOLS_CARGO_HOME)/bin/cargo-sort
+DESLAG := $(TOOLS_CARGO_HOME)/bin/deslag
+TYPOS := $(TOOLS_CARGO_HOME)/bin/typos
+
+# One stamp per installed tool, named <crate>@<version>.
+TOOL_STAMPS := $(TOOLS_CARGO_HOME)/.stamps
+CARGO_SORT_STAMP := $(TOOL_STAMPS)/cargo-sort@$(CARGO_SORT_VERSION)
+DESLAG_STAMP := $(TOOL_STAMPS)/deslag@$(DESLAG_VERSION)
+TYPOS_STAMP := $(TOOL_STAMPS)/typos-cli@$(TYPOS_VERSION)
+
 .PHONY: help \
         build build-release \
         test \
-        check check-clippy check-doc check-fmt check-publish check-typos \
-        clean \
+        check check-clippy check-deslag check-doc check-fmt check-publish check-toml check-typos \
+        clean clean-build clean-tools \
         ci \
-        fix fix-clippy fix-fmt \
+        fetch-tools \
+        fix fix-clippy fix-deslag fix-fmt fix-toml \
         preflight
 
 help:
 	@echo "build          build the library and binary with the debug profile"
 	@echo "build-release  build with the release profile"
 	@echo "test           run every test, doctests included"
-	@echo "check          run every check that gates CI: fmt, clippy, doc, typos"
+	@echo "check          run every check that gates CI: fmt, toml, clippy, doc, typos, deslag"
 	@echo "check-clippy   clippy with warnings denied, tests included"
+	@echo "check-deslag   lint the prose deslag.toml selects"
 	@echo "check-doc      build the docs with warnings denied"
 	@echo "check-fmt      rustfmt in check mode"
 	@echo "check-publish  cargo publish --dry-run; slow, so not part of check"
+	@echo "check-toml     check that every Cargo.toml is sorted and formatted"
 	@echo "check-typos    spell check the tree"
 	@echo "clean          remove everything make created"
+	@echo "clean-build    remove what cargo built"
+	@echo "clean-tools    remove the tools fetch-tools installed"
 	@echo "ci             what CI runs: preflight, check, build, test, with --locked"
-	@echo "fix            apply every automatic fix: fmt, clippy"
+	@echo "fetch-tools    install the tools the checks use; each check installs what it needs"
+	@echo "fix            apply every automatic fix: fmt, toml, clippy, deslag"
 	@echo "fix-clippy     apply clippy's suggested fixes"
+	@echo "fix-deslag     replace banned characters, then report what is left"
 	@echo "fix-fmt        rustfmt in place"
+	@echo "fix-toml       sort and format every Cargo.toml"
 	@echo "preflight      report what must be installed by hand before a build can succeed"
 
 # ---------------------------------------------------------------------------
@@ -54,10 +80,13 @@ test: preflight
 # ---------------------------------------------------------------------------
 # check
 
-check: check-fmt check-clippy check-doc check-typos
+check: check-fmt check-toml check-clippy check-doc check-typos check-deslag
 
 check-clippy: preflight
 	cargo clippy $(CARGO_FLAGS) --all-features --all-targets -- -D warnings
+
+check-deslag: $(DESLAG_STAMP)
+	$(DESLAG) check
 
 # rustdoc has warnings of its own, broken links say, that clippy never sees.
 check-doc: preflight
@@ -71,30 +100,56 @@ check-fmt: preflight
 check-publish: preflight
 	cargo publish $(CARGO_FLAGS) --dry-run --all-features
 
-check-typos: preflight
-	typos
+# cargo-sort reads its settings from tomlfmt.toml.
+check-toml: $(CARGO_SORT_STAMP)
+	$(CARGO_SORT) --workspace --check --check-format .
+
+check-typos: $(TYPOS_STAMP)
+	$(TYPOS)
 
 # ---------------------------------------------------------------------------
 # clean
 
-clean:
+clean: clean-build clean-tools
+
+clean-build:
 	cargo clean
 
+clean-tools:
+	rm -rf $(TOOLS_CARGO_HOME)
+
 # ---------------------------------------------------------------------------
-# ci, fix, preflight
+# ci, fetch, fix, preflight
 
 # A target-specific variable reaches the prerequisites, so every cargo call
 # under ci is --locked.
 ci: CARGO_FLAGS += --locked
 ci: preflight check build test
 
-fix: fix-fmt fix-clippy
+fetch-tools: $(CARGO_SORT_STAMP) $(DESLAG_STAMP) $(TYPOS_STAMP)
+
+# The stamp of any other version goes first, so that going back to that version
+# installs it again.
+$(TOOL_STAMPS)/%: | preflight
+	@mkdir -p $(TOOL_STAMPS)
+	@rm -f $(TOOL_STAMPS)/$(firstword $(subst @, ,$*))@*
+	CARGO_HOME=$(TOOLS_CARGO_HOME) cargo install --locked --root $(TOOLS_CARGO_HOME) $*
+	@touch $@
+
+# deslag goes last because it fails when it leaves something to fix by hand.
+fix: fix-fmt fix-toml fix-clippy fix-deslag
 
 fix-clippy: preflight
 	cargo clippy $(CARGO_FLAGS) --all-features --all-targets --fix --allow-dirty --allow-staged
 
+fix-deslag: $(DESLAG_STAMP)
+	$(DESLAG) fix
+
 fix-fmt: preflight
 	cargo fmt
+
+fix-toml: $(CARGO_SORT_STAMP)
+	$(CARGO_SORT) --workspace .
 
 preflight:
 	@$(SCRIPTS)/preflight.sh

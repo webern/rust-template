@@ -5,6 +5,9 @@ use std::fmt;
 
 use crate::traced::Traced;
 
+/// The result returned by public functions in this crate.
+pub type Result<T, E = Error> = std::result::Result<T, E>;
+
 /// The error returned by public functions in this crate.
 ///
 /// Decide what to do about an error with [`Error::kind`]. The message is for people to read and its
@@ -55,7 +58,7 @@ pub enum ErrorKind {
 }
 
 impl Error {
-    /// Creates an error that has no underlying cause, located where this is called.
+    /// Creates an error without an underlying cause, located where this is called.
     #[track_caller]
     pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
         Self {

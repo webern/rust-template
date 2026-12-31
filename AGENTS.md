@@ -10,8 +10,10 @@ TODO: one paragraph on what this project is and who it is for.
 proj/
   AGENTS.md            <- you are here
   Makefile             <- every build, test and check; `make help` lists the targets
-  src/lib.rs           <- the library; all the logic
-  src/main.rs          <- the binary; a thin wrapper over the library
+  Cargo.toml           <- the workspace: shared dependency versions and lints
+  crates/              <- the crates; a library with the logic and a thin main.rs over it
+  deslag.toml          <- which prose deslag lints, and its limits
+  tomlfmt.toml         <- how cargo-sort formats every Cargo.toml
   scripts/             <- build, lint and utility scripts
   docs/design/         <- design docs; the /proj-design-docs skill says who owns which
   .agents/skills/      <- agent skills, the source of truth; every name starts with proj-
@@ -21,8 +23,9 @@ proj/
 ## Build
 
 `make help` lists the targets. `make ci` is the gate CI runs: preflight, check, build, test.
-`make preflight` reports what must be installed by hand. The `/proj-build-doctrine` skill governs
-the Makefile, `scripts/`, CI and dependencies; read it before changing any of them.
+`make preflight` reports what must be installed by hand. `make fix` applies the automatic fixes. The
+`/proj-build-doctrine` skill governs the Makefile, `scripts/`, CI and dependencies; read it before
+changing any of them.
 
 ## Skills
 
@@ -54,7 +57,8 @@ following in order and ask the user about anything you cannot decide.
 4. Settle the crate shape with the user. The template ships a library plus a binary, and a release
    that publishes to crates.io and attaches per-target binaries. Remove what does not apply; the
    `/proj-release` skill says what to delete for each simpler shape.
-5. Run `make ci` and fix whatever fails. `make preflight` says what to install.
+5. Run `make fix`, since the new name can change how lines wrap, then `make ci`, and fix whatever
+   fails. `make preflight` says what to install.
 6. Write the first real code in `src/lib.rs` in place of the placeholder, then rewrite
    `docs/design/<name>.asbuilt.md` to match. Leave `<name>.desired.md` to the user.
 7. Create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as

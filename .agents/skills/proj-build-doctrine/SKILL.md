@@ -24,6 +24,12 @@ Software is missing or the wrong version, `make preflight`, which every build ru
 is missing and how to install it, all of it in one pass rather than failing on the first.
 `rust-toolchain.toml` names the toolchain and components; rustup installs them on first use.
 
+Tools that come from crates.io, such as linters and formatters, are not Installed Software. The
+Makefile names their versions and installs them on first use into `.cargo-home/`, a cargo home local
+to the checkout and ignored by git, so they never touch the developer's. To add one, give it a
+version, a path and a stamp beside the others, add it to `fetch-tools`, and have the target that
+runs it depend on the stamp. Builds use the usual cargo home. CI caches the installed tools.
+
 "The Build System" is the sum of the Makefile, `scripts/`, Installed Software, External Assets,
 cargo and the dependency graph. "The CI System" is the Build System plus what the GitHub workflows
 add. "The Build System Layout" is where outputs, caches and sentinel files live.

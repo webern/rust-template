@@ -22,15 +22,15 @@ year=$(date +%Y)
 cd "$(dirname "$0")/.."
 
 files() {
-    find . -type f -not -path './.git/*' -not -path './target/*' -not -name setup.sh
+    find . -type f -not -path './.git/*' -not -path './target/*' -not -path './.cargo-home/*' -not -name setup.sh
 }
 
 # Code refers to the library by its identifier; everything else uses the name as typed.
-perl -pi -e "s/\bproj\b/$ident/g" src/main.rs
+find crates -name '*.rs' -print0 | xargs -0 perl -pi -e "s/\bproj\b/$ident/g"
 files | xargs perl -pi -e "s/\bproj\b/$name/g; s/\bYEAR\b/$year/g"
 
 # Deepest first, so a directory is renamed after the files inside it.
-find . -depth -name '*proj*' -not -path './.git/*' -not -path './target/*' | while read -r old; do
+find . -depth -name '*proj*' -not -path './.git/*' -not -path './target/*' -not -path './.cargo-home/*' | while read -r old; do
     mv "$old" "$(dirname "$old")/$(basename "$old" | sed "s/proj/$name/g")"
 done
 
