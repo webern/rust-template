@@ -12,6 +12,8 @@ proj/
   Makefile             <- every build, test and check; `make help` lists the targets
   Cargo.toml           <- the workspace: shared dependency versions and lints
   crates/              <- the crates; a library with the logic and a thin main.rs over it
+  clippy.toml          <- settings for the lints Cargo.toml turns on
+  deny.toml            <- what cargo-deny allows of the dependencies
   .agents/deslag.toml  <- which prose deslag lints, and its limits
   tomlfmt.toml         <- how cargo-sort formats every Cargo.toml
   scripts/             <- build, lint and utility scripts

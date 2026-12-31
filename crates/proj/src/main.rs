@@ -30,6 +30,7 @@ fn init_logging(level: LogLevel) {
         .init();
 }
 
+#[expect(clippy::unused_async, reason = "TODO: await the real work here")]
 async fn run(args: &Args) -> proj::Result<()> {
     let total = proj::sum(&args.numbers.join(" "))?;
     println!("{total}");

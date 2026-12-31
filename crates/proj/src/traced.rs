@@ -60,7 +60,7 @@ mod test {
     }
 
     fn parse_line() -> u32 {
-        parse("1").map(|(_, line)| line).unwrap_or_default()
+        parse("1").map_or_default(|(_, line)| line)
     }
 
     #[test]
@@ -84,7 +84,8 @@ mod test {
         assert_eq!(error.location().line, parse_line());
         let context = error.source().expect("has a source");
         assert_eq!(context.to_string(), "bad number");
-        assert!(context.source().is_some_and(|s| s.is::<ParseIntError>()));
+        let cause = context.source().expect("the context has a source");
+        assert!(cause.is::<ParseIntError>());
     }
 
     #[test]

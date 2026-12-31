@@ -87,11 +87,13 @@ impl Error {
     }
 
     /// What went wrong, in terms of what a caller can do about it.
+    #[must_use]
     pub fn kind(&self) -> ErrorKind {
         self.kind
     }
 
     /// Where in the source code the error began. This is for diagnostics and is not stable.
+    #[must_use]
     pub fn location(&self) -> Location {
         self.location
     }

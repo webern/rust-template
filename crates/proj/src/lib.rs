@@ -1,5 +1,7 @@
 //! proj: TODO one sentence on what this library does.
 
+#![cfg_attr(test, expect(clippy::disallowed_macros, reason = "tests assert"))]
+
 mod cli;
 mod error;
 mod traced;
@@ -11,6 +13,11 @@ pub use error::{Error, ErrorKind, Location, Result};
 use traced::{Traced, error};
 
 /// Adds up the whole numbers in `text`, which are separated by whitespace.
+///
+/// # Errors
+///
+/// Fails with [`ErrorKind::InvalidInput`] if there are no numbers, if a word is not a whole number, or
+/// if the sum does not fit in an `i64`.
 // TODO: placeholder that shows the error handling; replace with real code.
 pub fn sum(text: &str) -> Result<i64> {
     if text.trim().is_empty() {

@@ -14,16 +14,19 @@ CARGO_FLAGS ?=
 # checkout, so they do not touch the developer's. Builds use the usual cargo
 # home, which keeps the crates they download shared between checkouts.
 TOOLS_CARGO_HOME := $(CURDIR)/.cargo-home
+CARGO_DENY_VERSION := 0.22.3
 CARGO_SORT_VERSION := 2.1.5
 DESLAG_VERSION := $(shell sed -n 's/^deslag_version = "\(.*\)"$$/\1/p' .agents/deslag.toml)
 TYPOS_VERSION := 1.53.0
 
+CARGO_DENY := $(TOOLS_CARGO_HOME)/bin/cargo-deny
 CARGO_SORT := $(TOOLS_CARGO_HOME)/bin/cargo-sort
 DESLAG := $(TOOLS_CARGO_HOME)/bin/deslag
 TYPOS := $(TOOLS_CARGO_HOME)/bin/typos
 
 # One stamp per installed tool, named <crate>@<version>.
 TOOL_STAMPS := $(TOOLS_CARGO_HOME)/.stamps
+CARGO_DENY_STAMP := $(TOOL_STAMPS)/cargo-deny@$(CARGO_DENY_VERSION)
 CARGO_SORT_STAMP := $(TOOL_STAMPS)/cargo-sort@$(CARGO_SORT_VERSION)
 DESLAG_STAMP := $(TOOL_STAMPS)/deslag@$(DESLAG_VERSION)
 TYPOS_STAMP := $(TOOL_STAMPS)/typos-cli@$(TYPOS_VERSION)
@@ -31,7 +34,8 @@ TYPOS_STAMP := $(TOOL_STAMPS)/typos-cli@$(TYPOS_VERSION)
 .PHONY: help \
         build build-release \
         test \
-        check check-clippy check-deslag check-doc check-fmt check-publish check-toml check-typos \
+        check check-clippy check-deny check-deslag check-doc check-fmt check-publish check-toml \
+        check-typos \
         clean clean-build clean-tools \
         ci \
         fetch-tools \
@@ -42,8 +46,10 @@ help:
 	@echo "build          build the library and binary with the debug profile"
 	@echo "build-release  build with the release profile"
 	@echo "test           run every test, doctests included"
-	@echo "check          run every check that gates CI: fmt, toml, clippy, doc, typos, deslag"
+	@echo "check          run every check that gates CI: fmt, toml, clippy, deny, doc,"
+	@echo "               typos, deslag"
 	@echo "check-clippy   clippy with warnings denied, tests included"
+	@echo "check-deny     check dependencies for advisories, licenses and sources; needs the network"
 	@echo "check-deslag   lint the prose .agents/deslag.toml selects"
 	@echo "check-doc      build the docs with warnings denied"
 	@echo "check-fmt      rustfmt in check mode"
@@ -80,10 +86,13 @@ test: preflight
 # ---------------------------------------------------------------------------
 # check
 
-check: check-fmt check-toml check-clippy check-doc check-typos check-deslag
+check: check-fmt check-toml check-clippy check-deny check-doc check-typos check-deslag
 
 check-clippy: preflight
 	cargo clippy $(CARGO_FLAGS) --all-features --all-targets -- -D warnings
+
+check-deny: $(CARGO_DENY_STAMP)
+	$(CARGO_DENY) $(CARGO_FLAGS) --all-features check
 
 check-deslag: $(DESLAG_STAMP)
 	$(DESLAG) check
@@ -126,7 +135,7 @@ clean-tools:
 ci: CARGO_FLAGS += --locked
 ci: preflight check build test
 
-fetch-tools: $(CARGO_SORT_STAMP) $(DESLAG_STAMP) $(TYPOS_STAMP)
+fetch-tools: $(CARGO_DENY_STAMP) $(CARGO_SORT_STAMP) $(DESLAG_STAMP) $(TYPOS_STAMP)
 
 # The stamp of any other version goes first, so that going back to that version
 # installs it again.

@@ -1,5 +1,5 @@
-# rustup installs what this names on first use, so a fresh clone builds with
-# the same channel and components as CI.
+# The one toolchain every build uses, on every machine and in CI. rustup installs what this names on
+# first use. To move to a newer Rust, change the channel, and rust-version in Cargo.toml with it.
 [toolchain]
-channel = "stable"
+channel = "1.100.0"
 components = ["rustfmt", "clippy"]
