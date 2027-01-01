@@ -60,7 +60,7 @@ mod test {
     }
 
     fn parse_line() -> u32 {
-        parse("1").map_or_default(|(_, line)| line)
+        parse("1").map(|(_, line)| line).unwrap_or_default()
     }
 
     #[test]

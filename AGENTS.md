@@ -84,10 +84,10 @@ following in order and ask the user about anything you cannot decide.
      the dependencies only they use, and the install section of `README.md`. In
      `.github/workflows/release.yml` delete the `build` job and what `publish` takes from it.
    - Not on crates.io: set `publish = false` in the crate's `Cargo.toml`, delete `check-publish`
-     from the Makefile, and delete from `release.yml` the crates.io steps and the step that runs
-     `check-publish`.
+     from the Makefile, `scripts/publish-crates.sh`, and from `release.yml` the crates.io steps and
+     the step that runs `check-publish`.
    - No releases: delete `release.yml`, `bump-version.yml`, `scripts/bump-version.sh`,
-     `check-publish` and the `/proj-release` skill.
+     `scripts/publish-crates.sh`, `check-publish` and the `/proj-release` skill.
 
    Then search for each thing you removed by name, and delete the references that are left.
 5. Run `make fix`, since the new name can change how lines wrap, then `make ci`, and fix whatever
@@ -96,6 +96,9 @@ following in order and ask the user about anything you cannot decide.
    `main.rs` and `cli/mod.rs`.
 7. Commit, then create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as
    the user prefers).
-8. If the project releases, ask the user to do the owner actions at the end of the
+8. A new repository gets the files of the template and nothing else. Copy the labels of
+   `webern/rust-template` to it, with `area/cli` replaced by labels for the areas of the project,
+   and turn on its Dependabot alerts. Then ask the user to give the Renovate app access to it.
+9. If the project releases, ask the user to do the owner actions at the end of the
    `/proj-release` skill.
-9. Delete `scripts/setup.sh`, delete this section, commit and push.
+10. Delete `scripts/setup.sh`, delete this section, commit and push.

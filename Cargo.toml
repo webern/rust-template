@@ -8,8 +8,8 @@ resolver = "3"
 # scripts/bump-version.sh writes it.
 version = "0.0.0"
 edition = "2024"
-# The minor version of the toolchain in rust-toolchain.toml.
-rust-version = "1.100"
+# The oldest Rust the crates support.
+rust-version = "1.85"
 license = "MIT"
 repository = "https://github.com/webern/proj"
 

@@ -6,6 +6,7 @@ description: >
 argument-hint: "<prompt>"
 disable-model-invocation: false
 user-invocable: true
+llm-edit: false
 ---
 # /proj-build-doctrine
 
@@ -84,7 +85,7 @@ Target definitions in the file follow the order of help, with `set` targets firs
 
 ## CI Doctrine
 
-Workflows name each action by commit SHA with the version and date in a trailing comment; dependabot
-bumps them. Every job has the least `permissions` it needs, declared on it or on the workflow. A
-release is a read-only verify job, then a build job per target, then one privileged publish job that
-runs only after the others pass; the `/proj-release` skill has the procedure.
+Workflows name each action by commit SHA. Automatic jobs should keep dependencies up-to-date,
+including the tools we use. Every job has the least `permissions` it needs, declared on it or on the
+workflow. A release is a read-only verify job, then a build job per target, then one privileged
+publish job that runs only after the others pass; the `/proj-release` skill has the procedure.
