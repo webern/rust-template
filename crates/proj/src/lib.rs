@@ -4,6 +4,8 @@
 
 mod cli;
 mod error;
+#[cfg(test)]
+mod tests;
 
 use anyhow::Context;
 

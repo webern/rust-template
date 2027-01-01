@@ -40,6 +40,14 @@ the crate wants to be two.
 
 `make help` shows how to run each set, and how to run it for one crate.
 
+## Where They Live
+
+A test of one module is beside the code, as the Rust doctrine says. Some tests cross modules and
+belong to no one of them, and some helpers are shared by the tests of several modules. Those go in
+one place per crate: `src/tests/`, under a single `#[cfg(test)] mod tests` at the top of the crate,
+with a file per subject. I don't want a crate to gather a handful of top-level test modules, each
+with a `cfg(test)` of its own.
+
 ## Worth Their Weight
 
 Writing tests helps you get to the right answer, and I understand that. But left alone, a repo like
