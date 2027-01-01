@@ -18,6 +18,7 @@ need() {
 
 need rustup "https://rustup.rs"
 need cargo "installed by rustup"
+need curl "downloads actionlint and shellcheck"
 
 if [ "$missing" -ne 0 ]; then
     echo "install what is listed above, then run make again" >&2

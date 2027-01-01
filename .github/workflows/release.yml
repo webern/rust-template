@@ -1,70 +1,132 @@
 name: release
 
-# Run by hand from main: name the commit and the version it carries. Every crate
-# of the workspace must already be at that version; the bump-version workflow
-# makes that commit. Nothing privileged runs until verify has passed. The
-# /proj-release skill is the whole procedure.
+# Releases one version of every crate of the workspace, from one dispatch by the owner. The
+# /proj-release skill is the procedure; scripts/release-plan.sh has the rules.
+#
+# It is dispatched from main, whatever branch is released: the workflow file and the scripts that
+# decide are the ones main has, and the tree that is built, checked and published is the one of the
+# commit being released.
+#
+# The order keeps a release from being left half done. Nothing is changed until the plan, the
+# checks and the three builds have passed. Then the publish job pushes the release commit, publishes
+# the crates, and only after that pushes the tag and publishes the GitHub release, so a tag stands
+# for a release whose crates are all on crates.io. Each of those steps first looks at what is
+# already there, so a second run of the job, or a new dispatch of the same version, finishes a
+# release that stopped part way.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version WITHOUT a leading v, e.g. 1.2.3 or 1.2.3-rc1 (must match Cargo.toml)"
+        description: "Version WITHOUT a leading v, e.g. 1.2.3 or 1.2.3-rc1"
         required: true
+        type: string
       sha:
-        description: "Full commit SHA to release (must be on main)"
-        required: true
+        description: "Full commit SHA. Empty: the head of the branch. An older commit of main: a release branch is created there"
+        required: false
+        type: string
+      branch:
+        description: "main or a release branch, e.g. release/1.2.x. Empty: the one the version can be released from"
+        required: false
+        type: string
+      dry-run:
+        description: "Plan, check and build, and change nothing"
+        required: false
+        type: boolean
+        default: false
 
-run-name: release ${{ inputs.version }}
+run-name: release ${{ inputs.version }}${{ inputs.dry-run && ' (dry run)' || '' }}
 
 # One release at a time, and a running one finishes.
 concurrency:
   group: release
   cancel-in-progress: false
 
+permissions: {}
+
 jobs:
-  # Read-only. Every way a release can be wrong is checked here first.
-  verify:
+  # Read-only. Decides what this run does, or refuses: the branch, the commit, whether the version
+  # may follow the releases there are, and what an earlier run of this version already did.
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     permissions:
       contents: read
+    outputs:
+      branch: ${{ steps.plan.outputs.branch }}
+      base_sha: ${{ steps.plan.outputs.base_sha }}
+      checkout_sha: ${{ steps.plan.outputs.checkout_sha }}
+      mode: ${{ steps.plan.outputs.mode }}
+      main_pr: ${{ steps.plan.outputs.main_pr }}
 
     steps:
-      - name: Validate version input format
+      # A release is the owner's to start. The actor started the first attempt, and the triggering
+      # actor started this one, which differs when someone else reruns it.
+      - name: Allow only the owner, from main
         env:
-          VERSION: ${{ inputs.version }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          OWNER: ${{ github.repository_owner }}
         run: |
-          # X.Y.Z, or X.Y.Z with a suffix.
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::version must be semver like 1.2.3 or 1.2.3-rc1 (no leading 'v')."
+          if [ "$ACTOR" != "$OWNER" ] || [ "$TRIGGERING_ACTOR" != "$OWNER" ]; then
+            echo "::error::Only $OWNER may run a release, and this run was started by $TRIGGERING_ACTOR."
+            exit 1
+          fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Dispatch this workflow from main (the ref was '$GITHUB_REF'). The branch input names what is released."
             exit 1
           fi
 
-      - name: Restrict to main branch
-        if: github.ref != 'refs/heads/main'
-        run: |
-          echo "::error::This workflow must be run from main (ref was '${{ github.ref }}')."
-          exit 1
-
+      # All history and tags: the plan reads the releases from the tags, and walks the branches.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The ancestry check needs history.
           fetch-depth: 0
-          ref: ${{ inputs.sha }}
 
-      - name: Validate commit is on main
+      # The plan asks cargo for the crates of the workspace.
+      - name: Install Rust
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+
+      # The plan in words goes to the summary of the run, and a refusal to its annotations.
+      - name: Plan the release
+        id: plan
         env:
-          RELEASE_SHA: ${{ inputs.sha }}
+          VERSION: ${{ inputs.version }}
+          BRANCH: ${{ inputs.branch }}
+          SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release-plan.sh "$VERSION" --branch "$BRANCH" --sha "$SHA" >> "$GITHUB_OUTPUT"
+
+  # Read-only. Writes the version into the tree of the commit and runs every check on the result.
+  # Skipped when the plan found the release done.
+  verify:
+    needs: plan
+    if: ${{ needs.plan.outputs.mode != 'done' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      tree: ${{ steps.version.outputs.tree }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commit being released may be on any branch.
+          fetch-depth: 0
+
+      # The scripts are main's, kept outside the tree, and the tree becomes the one being released:
+      # the release commit when the branch has it, and otherwise the commit it will be made on.
+      - name: Switch to the commit being released
+        env:
+          CHECKOUT_SHA: ${{ needs.plan.outputs.checkout_sha }}
         run: |
-          if ! git merge-base --is-ancestor "$RELEASE_SHA" origin/main; then
-            echo "::error::Input SHA '$RELEASE_SHA' is not an ancestor of main."
-            exit 1
-          fi
+          cp -R scripts "$RUNNER_TEMP/release-scripts"
+          git checkout --quiet --detach "$CHECKOUT_SHA"
 
       - name: Install Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
 
       # The tools the Makefile installs from crates.io, which take minutes to compile. The
       # Makefile reinstalls any whose version changed, so an older cache is a good start.
@@ -79,51 +141,34 @@ jobs:
           key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Makefile', '.agents/deslag.toml') }}
           restore-keys: tools-${{ runner.os }}-${{ runner.arch }}-
 
-      # The crates of a workspace are released together, at one version.
-      - name: Validate version matches every crate
+      # The version change is not committed yet: the publish job commits it once everything has
+      # passed. The git tree id of the result is handed on, so that the build jobs and the publish
+      # job can show they have the same tree as the one checked here.
+      - name: Set the version
+        id: version
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          stale=$(cargo metadata --no-deps --format-version=1 --locked \
-            | jq -r --arg v "$VERSION" '.packages[] | select(.version != $v) | "\(.name) is at \(.version)"')
-          if [ -n "$stale" ]; then
-            echo "::error::Not every crate is at '$VERSION': $(echo "$stale" | paste -sd ',' -)"
-            exit 1
-          fi
-
-      - name: Validate tag does not already exist
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          if [ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then
-            echo "::error::Tag v$VERSION already exists."
-            exit 1
-          fi
-
-      - name: Validate version not already published
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          # The crates that go to crates.io: `publish = false` shows here as an empty list.
-          crates=$(cargo metadata --no-deps --format-version=1 --locked \
-            | jq -r '.packages[] | select(.publish == null or (.publish | length) > 0) | .name')
-          for crate in $crates; do
-            # crates.io answers 200 only for a version it has, and wants a User-Agent.
-            if curl -sf -A "release-workflow" "https://crates.io/api/v1/crates/$crate/$VERSION" > /dev/null; then
-              echo "::error::$crate $VERSION is already published on crates.io."
-              exit 1
-            fi
-          done
+          "$RUNNER_TEMP/release-scripts/set-version.sh" "$VERSION"
+          git add -A
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
 
       - name: Run CI checks
         run: make ci
 
-      - name: Check the crates package
-        run: make check-publish CARGO_FLAGS=--locked
+      - name: Check the oldest supported Rust
+        run: make check-msrv
 
-  # One archive per target, each built natively on its own runner.
+      # --allow-dirty because the version change is uncommitted. Only for a release that is
+      # starting: the run that started it made this check, and cargo may refuse to package a crate
+      # that is on crates.io already.
+      - name: Check the crates package
+        if: ${{ needs.plan.outputs.mode == 'fresh' }}
+        run: make check-publish CARGO_FLAGS="--locked --allow-dirty"
+
+  # One archive per target, each built natively on its own runner, from the same tree verify checked.
   build:
-    needs: verify
+    needs: [plan, verify]
     strategy:
       fail-fast: true
       matrix:
@@ -140,19 +185,39 @@ jobs:
       contents: read
     defaults:
       run:
-        # Git Bash on Windows, so one packaging step serves every target.
+        # Git Bash on Windows, so one set of steps serves every target.
         shell: bash
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+
+      # As in verify: main's scripts, and the tree of the commit being released.
+      - name: Switch to the commit being released
+        env:
+          CHECKOUT_SHA: ${{ needs.plan.outputs.checkout_sha }}
+        run: |
+          cp -R scripts "$RUNNER_TEMP/release-scripts"
+          git checkout --quiet --detach "$CHECKOUT_SHA"
 
       - name: Install Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           target: ${{ matrix.target }}
+
+      - name: Set the version
+        env:
+          VERSION: ${{ inputs.version }}
+          TREE: ${{ needs.verify.outputs.tree }}
+        run: |
+          "$RUNNER_TEMP/release-scripts/set-version.sh" "$VERSION"
+          git add -A
+          if [ "$(git write-tree)" != "$TREE" ]; then
+            echo "::error::The tree with the version set is not the one verify checked ($TREE)."
+            exit 1
+          fi
 
       # Default features, as `cargo install` would build it.
       - name: Build
@@ -196,85 +261,207 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  # Privileged: tags, creates the GitHub release, publishes the crates. Each step leaves alone what
-  # an earlier attempt finished, so a rerun of this job carries on from where that one stopped.
+  # Privileged, and the only job that changes anything a release is made of. It runs in the
+  # environment `release`, which holds the deploy key and is the one crates.io trusts. A dry run
+  # stops before it.
+  #
+  # main, the release branches and the version tags are protected by rulesets that a deploy key
+  # may bypass and the workflow token may not. So the checkout uses the deploy key, and the release
+  # commit, a new release branch and the tag are all pushed over that remote. A push made with a
+  # deploy key starts other workflows, which one made with the workflow token does not: CI runs on
+  # the release commit when it is pushed to main.
   publish:
-    needs: build
+    needs: [plan, verify, build]
+    if: ${{ !inputs.dry-run && needs.plan.outputs.mode != 'done' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: release
     permissions:
-      contents: write
-      id-token: write
+      contents: write # Create the GitHub release.
+      id-token: write # Trusted publishing on crates.io.
+    env:
+      VERSION: ${{ inputs.version }}
+      # The release commit and the tag are made in the name of whoever started the run, by their
+      # noreply address.
+      GIT_AUTHOR_NAME: ${{ github.actor }}
+      GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
+      GIT_COMMITTER_NAME: ${{ github.actor }}
+      GIT_COMMITTER_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
 
     steps:
+      # Again here, because a rerun of only this job does not run the plan job and its check.
+      - name: Allow only the owner
+        env:
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ "$TRIGGERING_ACTOR" != "$OWNER" ]; then
+            echo "::error::Only $OWNER may run a release, and this attempt was started by $TRIGGERING_ACTOR."
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ inputs.sha }}
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Install Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
 
+      # Time has passed since the plan job, and this may be a later attempt, so the state is read
+      # again. The branch and the commit are the ones the plan job settled on, which makes the plan
+      # refuse if the branch has moved since: the commit would no longer be its head.
+      - name: Plan again
+        id: plan
+        env:
+          BRANCH: ${{ needs.plan.outputs.branch }}
+          BASE_SHA: ${{ needs.plan.outputs.base_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release-plan.sh "$VERSION" --branch "$BRANCH" --sha "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+      # As in verify: main's scripts, and the tree of the commit being released.
+      - name: Switch to the commit being released
+        env:
+          CHECKOUT_SHA: ${{ steps.plan.outputs.checkout_sha }}
+        run: |
+          cp -R scripts "$RUNNER_TEMP/release-scripts"
+          git checkout --quiet --detach "$CHECKOUT_SHA"
+
+      # Outside the tree, which stays clean for cargo publish.
       - name: Download archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: dist
+          path: ${{ runner.temp }}/dist
           merge-multiple: true
 
       - name: Write checksums
-        env:
-          VERSION: ${{ inputs.version }}
         run: |
-          (cd dist && sha256sum -- * > "${GITHUB_REPOSITORY#*/}-v$VERSION-SHA256SUMS.txt")
+          (cd "$RUNNER_TEMP/dist" && sha256sum -- * > "${GITHUB_REPOSITORY#*/}-v$VERSION-SHA256SUMS.txt")
 
-      - name: Tag release
+      # The first change. The commit goes straight to the branch, with no pull request, fast-forward
+      # only; a new release branch is created by the same push. The script does not commit when the
+      # branch already has the release commit, and refuses a tree that verify did not check.
+      - name: Push the release commit
         env:
-          VERSION: ${{ inputs.version }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+          TREE: ${{ needs.verify.outputs.tree }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # ^{} is the commit an annotated tag points at.
-          tagged=$(git ls-remote origin "refs/tags/v$VERSION^{}" | cut -f1)
-          if [ -z "$tagged" ]; then
-            git tag -a "v$VERSION" -m "v$VERSION"
-            git push origin "v$VERSION"
-          elif [ "$tagged" != "$(git rev-parse HEAD)" ]; then
-            echo "::error::Tag v$VERSION exists and points at $tagged, which is not this commit."
-            exit 1
-          fi
-
-      - name: Create GitHub release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.version }}
-        run: |
-          prerelease_flag=""
-          # A version with a suffix is marked a prerelease on GitHub, whatever the suffix is for.
-          case "$VERSION" in
-            *-*) prerelease_flag="--prerelease" ;;
-          esac
-          if gh release view "v$VERSION" > /dev/null 2>&1; then
-            gh release upload "v$VERSION" --clobber dist/*
-          else
-            gh release create "v$VERSION" \
-              --title "v$VERSION" \
-              $prerelease_flag \
-              --generate-notes \
-              dist/*
-          fi
+          "$RUNNER_TEMP/release-scripts/set-version.sh" "$VERSION"
+          "$RUNNER_TEMP/release-scripts/push-release-commit.sh" "$VERSION" "$BRANCH" "$TREE"
 
       # A short-lived token from trusted publishing; no stored secret.
       - name: Authenticate with crates.io
         id: auth
+        if: ${{ steps.plan.outputs.crates_left != '' }}
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
 
-      # Last, so a failure here leaves the tag and release in place to retry against. A crate is
-      # published after the crates of this workspace it depends on, and a crate that an earlier
-      # attempt published is left out: see the script.
+      # crates.io cannot take two crates as one change, and a published crate cannot be taken back.
+      # A crate is published after the crates of this workspace it depends on, and one that an
+      # earlier attempt published is left out: see the script.
       - name: Publish to crates.io
-        run: scripts/publish-crates.sh "$VERSION"
+        if: ${{ steps.plan.outputs.crates_left != '' }}
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-          VERSION: ${{ inputs.version }}
+        run: |
+          "$RUNNER_TEMP/release-scripts/publish-crates.sh" "$VERSION"
+
+      # Only now, with every crate on crates.io. The tag is annotated and on the release commit.
+      - name: Push the tag
+        run: |
+          "$RUNNER_TEMP/release-scripts/push-release-tag.sh" "$VERSION"
+
+      # The release stays a draft until every file is uploaded, and the plan takes a draft for a
+      # release that is not there yet, so a run that stops in this step is finished by the next one.
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ steps.plan.outputs.prerelease }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" --clobber "$RUNNER_TEMP"/dist/*
+          else
+            gh release create "$tag" \
+              --verify-tag \
+              --draft \
+              --title "$tag" \
+              --prerelease="$PRERELEASE" \
+              --generate-notes \
+              "$RUNNER_TEMP"/dist/*
+          fi
+          gh release edit "$tag" --draft=false
+
+  # After a release from a release branch, main may still say an older version. This opens a pull
+  # request that sets main to the released one, for a person to merge. It runs when publish
+  # succeeded, and also when the plan found the release done, so that a pull request an earlier run
+  # failed to open is opened by the next one.
+  main-pr:
+    needs: [plan, publish]
+    if: >-
+      ${{ always() && !inputs.dry-run && needs.plan.outputs.main_pr == 'true' &&
+      (needs.publish.result == 'success' ||
+      (needs.publish.result == 'skipped' && needs.plan.outputs.mode == 'done')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # Push the branch of the pull request.
+      pull-requests: write # Open it.
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Allow only the owner
+        env:
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ "$TRIGGERING_ACTOR" != "$OWNER" ]; then
+            echo "::error::Only $OWNER may run a release, and this attempt was started by $TRIGGERING_ACTOR."
+            exit 1
+          fi
+
+      # The head of main as it is now, which may be past the commit this run was dispatched at.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install Rust
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+
+      # main may have caught up since the plan job.
+      - name: Plan again
+        id: plan
+        env:
+          BRANCH: ${{ needs.plan.outputs.branch }}
+        run: scripts/release-plan.sh "$VERSION" --branch "$BRANCH" >> "$GITHUB_OUTPUT"
+
+      # main has its own history, so the change is made anew on its head with set-version.sh, and
+      # the release commit is not copied: it holds the version and nothing else. The branch is
+      # outside release/, where only the deploy key may push. A pull request that exists for the
+      # branch, open, merged or closed, is the answer already given, and is left alone.
+      - name: Open the pull request
+        if: ${{ steps.plan.outputs.main_pr == 'true' }}
+        env:
+          RELEASED_FROM: ${{ steps.plan.outputs.branch }}
+          GIT_AUTHOR_NAME: ${{ github.actor }}
+          GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
+          GIT_COMMITTER_NAME: ${{ github.actor }}
+          GIT_COMMITTER_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
+        run: |
+          branch="main-version/$VERSION"
+          title="chore: set the version of main to $VERSION"
+          if [ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]; then
+            echo "A pull request from $branch exists." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          scripts/set-version.sh "$VERSION"
+          git switch --quiet --create "$branch"
+          git commit --quiet --all --message "$title"
+          # Forced because a branch with no pull request is left from an attempt that stopped here.
+          git push --force origin "$branch"
+          gh pr create --base main --head "$branch" --title "$title" --body "v$VERSION was released from \`$RELEASED_FROM\`, and \`main\` still held an older version. This sets the version of the workspace on \`main\` to $VERSION, and changes nothing else: \`scripts/set-version.sh $VERSION\` on the head of \`main\`, run by the release workflow."

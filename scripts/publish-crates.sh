@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publishes to crates.io every crate of the workspace that may be published and
-# is not there yet at the version given. The release workflow runs it as its
-# last step.
+# is not there yet at the version given. The release workflow runs it once the
+# release commit is on its branch, and before the tag is pushed.
 #
 # A crate can be published only after the crates of this workspace that it
 # depends on. cargo works that order out and waits for each crate to be in the
@@ -20,7 +20,10 @@ shift
 
 command -v jq >/dev/null 2>&1 || { echo "publish-crates.sh needs jq" >&2; exit 2; }
 
-cd "$(dirname "$0")/.."
+# The repository of the current directory, and not the one this file is in: the
+# release workflow runs the copy of this script that main has on the tree of
+# the commit being released.
+cd "$(git rev-parse --show-toplevel)"
 
 # `publish = false` shows in the metadata as an empty list.
 crates=$(cargo metadata --no-deps --format-version=1 --locked |
