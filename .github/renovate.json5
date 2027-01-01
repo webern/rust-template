@@ -11,6 +11,9 @@
     "customManagers:makefileVersions",
   ],
 
+  // No issue that lists the updates: the pull requests are enough.
+  dependencyDashboard: false,
+
   // Once a week, in the first hours of Monday, UTC. A security fix does not wait for it.
   schedule: ["* 0-5 * * 1"],
   prHourlyLimit: 0,
