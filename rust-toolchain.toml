@@ -1,5 +1,4 @@
-# The one toolchain every build uses, on every machine and in CI. rustup installs what this names on
-# first use. To move to a newer Rust, change the channel, and rust-version in Cargo.toml with it.
+# The Rust we build with.
 [toolchain]
 channel = "1.100.0"
 components = ["rustfmt", "clippy"]

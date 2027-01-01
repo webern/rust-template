@@ -17,12 +17,19 @@ TEST_SCOPE := $(if $(CRATE),--package $(CRATE),--workspace)
 # Tools from crates.io are installed at these versions into a cargo home in this
 # checkout, so they do not touch the developer's. Builds use the usual cargo
 # home, which keeps the crates they download shared between checkouts.
+# Renovate moves each version, and finds it by the comment above it, so a new
+# tool needs one. It finds deslag's in .agents/deslag.toml.
 TOOLS_CARGO_HOME := $(CURDIR)/.cargo-home
+# renovate: datasource=crate depName=ast-grep versioning=semver
 AST_GREP_VERSION := 0.51.4
+# renovate: datasource=crate depName=cargo-deny versioning=semver
 CARGO_DENY_VERSION := 0.22.3
+# renovate: datasource=crate depName=cargo-machete versioning=semver
 CARGO_MACHETE_VERSION := 0.9.2
+# renovate: datasource=crate depName=cargo-sort versioning=semver
 CARGO_SORT_VERSION := 2.1.5
 DESLAG_VERSION := $(shell sed -n 's/^deslag_version = "\(.*\)"$$/\1/p' .agents/deslag.toml)
+# renovate: datasource=crate depName=typos-cli versioning=semver
 TYPOS_VERSION := 1.53.0
 
 AST_GREP := $(TOOLS_CARGO_HOME)/bin/ast-grep

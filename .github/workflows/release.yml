@@ -48,7 +48,7 @@ jobs:
           exit 1
 
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-20
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The ancestry check needs history.
           fetch-depth: 0
@@ -64,12 +64,12 @@ jobs:
           fi
 
       - name: Install Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1, 2026-11-02
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
 
       # The tools the Makefile installs from crates.io, which take minutes to compile. The
       # Makefile reinstalls any whose version changed, so an older cache is a good start.
       - name: Cache tools
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-26
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .cargo-home/.crates.toml
@@ -145,12 +145,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-20
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.sha }}
 
       - name: Install Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1, 2026-11-02
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           target: ${{ matrix.target }}
 
@@ -190,13 +190,14 @@ jobs:
           rm -r "dist/$stem"
 
       - name: Upload archive
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, 2026-10-07
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
 
-  # Privileged: tags, creates the GitHub release, publishes the crate.
+  # Privileged: tags, creates the GitHub release, publishes the crates. Each step leaves alone what
+  # an earlier attempt finished, so a rerun of this job carries on from where that one stopped.
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -208,16 +209,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-20
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ inputs.sha }}
 
       - name: Install Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1, 2026-11-02
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
 
       - name: Download archives
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2, 2026-10-07
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
@@ -234,8 +235,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$VERSION" -m "v$VERSION"
-          git push origin "v$VERSION"
+          # ^{} is the commit an annotated tag points at.
+          tagged=$(git ls-remote origin "refs/tags/v$VERSION^{}" | cut -f1)
+          if [ -z "$tagged" ]; then
+            git tag -a "v$VERSION" -m "v$VERSION"
+            git push origin "v$VERSION"
+          elif [ "$tagged" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::Tag v$VERSION exists and points at $tagged, which is not this commit."
+            exit 1
+          fi
 
       - name: Create GitHub release
         env:
@@ -247,20 +255,26 @@ jobs:
           case "$VERSION" in
             *-*) prerelease_flag="--prerelease" ;;
           esac
-          gh release create "v$VERSION" \
-            --title "v$VERSION" \
-            $prerelease_flag \
-            --generate-notes \
-            dist/*
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release upload "v$VERSION" --clobber dist/*
+          else
+            gh release create "v$VERSION" \
+              --title "v$VERSION" \
+              $prerelease_flag \
+              --generate-notes \
+              dist/*
+          fi
 
       # A short-lived token from trusted publishing; no stored secret.
       - name: Authenticate with crates.io
         id: auth
-        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6, 2026-10-21
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
 
-      # Last, so a failure here leaves the tag and release in place to retry against. Every crate
-      # of the workspace that may be published, in the order their dependencies need.
+      # Last, so a failure here leaves the tag and release in place to retry against. A crate is
+      # published after the crates of this workspace it depends on, and a crate that an earlier
+      # attempt published is left out: see the script.
       - name: Publish to crates.io
-        run: cargo publish --workspace --locked
+        run: scripts/publish-crates.sh "$VERSION"
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          VERSION: ${{ inputs.version }}

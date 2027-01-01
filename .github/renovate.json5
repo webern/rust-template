@@ -1,0 +1,107 @@
+// How Renovate keeps the dependencies of this repository up to date. The Mend Renovate app reads
+// this file from main. The /proj-build-doctrine skill says what the settings are for.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "config:recommended",
+    // Keeps each action named by commit, and moves the commit and the version in its comment
+    // together.
+    "helpers:pinGitHubActionDigests",
+    // Reads the `# renovate:` comments above the tool versions in the Makefile.
+    "customManagers:makefileVersions",
+  ],
+
+  // Once a week, in the first hours of Monday, UTC. A security fix does not wait for it.
+  schedule: ["* 0-5 * * 1"],
+  prHourlyLimit: 0,
+  labels: ["dependencies"],
+
+  // A version is not offered until it has been out this long, which is the time the world has to
+  // find a release that is malicious or broken before it gets here. A security fix does not wait.
+  minimumReleaseAge: "7 days",
+  cargo: {
+    // The same wait for what cargo itself picks when it writes Cargo.lock.
+    minimumReleaseAgePackageManager: "7 days",
+  },
+
+  // A minor or patch update merges itself when CI passes, so that the repository keeps itself up
+  // to date with nobody watching. A major version waits for a person: see the last rule. Renovate
+  // does the merge, on a later run, once every check has passed. GitHub's own auto-merge is not
+  // used: without a required check on main it can merge too soon.
+  automerge: true,
+  platformAutomerge: false,
+  automergeStrategy: "squash",
+
+  // A fix for a known vulnerability is opened at once, alone, whatever its age, and merged when
+  // CI passes. The first reads the Dependabot alerts of the repository, which cover crates and
+  // actions. The second asks the OSV database about the crates the workspace names.
+  vulnerabilityAlerts: {
+    enabled: true,
+  },
+  osvVulnerabilityAlerts: true,
+
+  // The crates that Cargo.lock holds and no Cargo.toml names, in one pull request a week.
+  lockFileMaintenance: {
+    enabled: true,
+  },
+
+  // Who hears about an update that cannot merge itself. Renovate assigns a pull request when it
+  // is one that waits for a person, or when its checks fail.
+  assignees: ["webern"],
+
+  customManagers: [
+    {
+      // deslag reads its own version from its settings file, and the Makefile installs that one.
+      customType: "regex",
+      managerFilePatterns: ["/^\\.agents/deslag\\.toml$/"],
+      matchStrings: ["deslag_version = \"(?<currentValue>[^\"]+)\""],
+      depNameTemplate: "deslag",
+      datasourceTemplate: "crate",
+      versioningTemplate: "semver",
+    },
+  ],
+
+  packageRules: [
+    {
+      // One kind of title for every update: chore(deps).
+      matchPackageNames: ["*"],
+      semanticCommitType: "chore",
+    },
+
+    // The crates of the workspace. The major versions come apart from the rest, so that one
+    // that breaks the build does not hold the others back.
+    {
+      matchManagers: ["cargo"],
+      groupName: "rust crates",
+    },
+
+    // The actions of the workflows. They run with the permissions of the release, so they wait
+    // longer.
+    {
+      matchManagers: ["github-actions"],
+      groupName: "github actions",
+      minimumReleaseAge: "14 days",
+    },
+
+    // The tools the Makefile installs, which `make ci` runs.
+    {
+      matchManagers: ["custom.regex"],
+      groupName: "build tools",
+    },
+
+    // The toolchain the project builds with, in rust-toolchain.toml. A new one can bring lints
+    // that fail CI, and then the pull request waits for a person. rust-version in Cargo.toml is
+    // not this: it is the oldest Rust the crates build on, and nothing here moves it.
+    {
+      matchManagers: ["rust-toolchain"],
+      groupName: "rust toolchain",
+    },
+
+    // A major version says it may break something, and CI cannot see everything: it does not run
+    // the release workflow, for one. So a person reads it and merges it.
+    {
+      matchUpdateTypes: ["major"],
+      automerge: false,
+    },
+  ],
+}

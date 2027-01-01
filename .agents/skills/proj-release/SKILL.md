@@ -18,7 +18,9 @@ In this skill, `1.3.1` is an example of the current version and `1.4.0` is an ex
 being released. Actual versions come from the repo and the input.
 
 The workspace has one version, under `[workspace.package]` in the root `Cargo.toml`. Every crate
-carries it and they are released together.
+carries it and they are released together. When one crate of the workspace depends on another,
+crates.io takes it only after the one it depends on, so the order matters:
+`scripts/publish-crates.sh` leaves it to cargo, and publishes only what is not there yet.
 
 When the owner asks for a release you may run `bump-version`, open the release pull request and
 squash merge it once CI is green, and run `release`. Stop and ask when the version skips one, a
@@ -124,6 +126,11 @@ Read `gh run view <id> --log-failed` and tell the owner.
 - `publish`, for a cause outside the repo such as a crates.io outage: rerun once it is gone with
   `gh run rerun <id> --failed`.
 
+A rerun of `publish` carries on from where it stopped: it keeps the tag and the release, and
+publishes only the crates that are not on crates.io yet. A release that stopped between two crates
+leaves one published without the crate that depends on it. That harms no one, but it is not a
+finished release, so say so.
+
 A repo defect found after the tag exists ships under the next version: a rerun replays the original
 workflow file, and a dispatch of the same version is refused.
 
@@ -144,5 +151,6 @@ email address in the User-Agent.
 
 - The environment `release`, with deployment branches limited to `main` and no reviewer.
 - On crates.io, for each published crate, a trusted publisher: owner `webern`, repository `proj`,
-  workflow `release.yml`, environment `release`. crates.io may want a crate's first version
-  published by hand before it accepts a trusted publisher for it.
+  workflow `release.yml`, environment `release`.
+- crates.io may want a crate's first version published by hand before it accepts a trusted
+  publisher for it. If it does, publish a crate after the crates of the workspace it depends on.
