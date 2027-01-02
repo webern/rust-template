@@ -96,9 +96,16 @@ following in order and ask the user about anything you cannot decide.
    `main.rs` and `cli/mod.rs`.
 7. Commit, then create the GitHub repository (`gh repo create webern/<name> --private --source . --push` or as
    the user prefers).
-8. A new repository gets the files of the template and nothing else. Copy the labels of
-   `webern/rust-template` to it, with `area/cli` replaced by labels for the areas of the project,
-   and turn on its Dependabot alerts. Then ask the user to give the Renovate app access to it.
-9. If the project releases, set up what the `/proj-release` skill lists under its owner actions.
-   Those on GitHub you can do with `gh`, when the user agrees. crates.io is the user's.
-10. Delete `scripts/setup.sh`, delete this section, commit and push.
+8. A new repository gets the files of the template and nothing else. When the user agrees, copy
+   these from `webern/rust-template` with `gh`, reading what it has now:
+   - The labels, with `area/cli` replaced by labels for the areas of the project.
+   - The merge settings: squash only, the commit message taken from the title and description of
+     the pull request, and branches deleted after the merge.
+   - The ruleset for `main` and the release branches. A project without releases needs it too, for
+     `main` alone and with no bypass.
+
+   Turn on Dependabot alerts, and ask the user to give the Renovate app access to the repository.
+9. If the project releases, set up the rest of what the `/proj-release` skill lists under its owner
+   actions. Those on GitHub you can do with `gh`, when the user agrees. crates.io is the user's.
+10. Delete `scripts/setup.sh`, delete this section, and open a pull request with that: the ruleset
+    now refuses a push to `main`.

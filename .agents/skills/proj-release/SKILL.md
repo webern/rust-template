@@ -141,8 +141,9 @@ Its CI may wait for the owner's approval, and the owner merges it.
 - The environment `release`, with deployment branches limited to `main` and no reviewer.
 - A deploy key with write access, whose private half is the secret `RELEASE_DEPLOY_KEY` of that
   environment. The workflow pushes the release commit, a new release branch and the tag with it.
-- A branch ruleset on `main` and `release/*` that requires a pull request and blocks force pushes,
-  with deploy keys on its bypass list. If it restricts creations, the bypass covers those too.
+- A branch ruleset on `main` and `release/*` that requires a pull request and blocks force pushes
+  and deletion, with deploy keys on its bypass list. If it restricts creations, the bypass covers
+  those too.
 - A tag ruleset on `v[0-9]*` that restricts creations, updates and deletions, with deploy keys on
   its bypass list.
 - No ruleset on `main-version/*`: the workflow token pushes the branch of the `main-pr` pull
@@ -154,7 +155,7 @@ Its CI may wait for the owner's approval, and the owner merges it.
 An agent that sets these up makes the deploy key so that the only copy of its private half is
 the secret of the environment: it is kept out of files and off the screen. It then tries the
 rulesets with a scratch branch and tag. The owner's push should be refused and the deploy key's
-accepted.
+accepted. Only the deploy key can delete the two, so that is done before its private half is let go.
 
 ## The first release
 
